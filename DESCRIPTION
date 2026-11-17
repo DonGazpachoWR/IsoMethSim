@@ -1,14 +1,14 @@
 Package: IsoMethSim
 Title: Count-Level Simulation and Semi-Simulation of Sequencing Experiments
-Version: 0.99.0
+Version: 0.99.1
 Authors@R:
     person("Adrian", "Berenguer-Agustí",
            email = "adrian9420agusti@gmail.com", role = c("aut", "cre"),
            comment = "I2SysBio-CSIC")
 Description: Simulates count matrices, not reads, for benchmarking
-    differential analyses: isoform and feature usage in bulk and pseudobulk
-    designs (cells nested in donors) and read-level DNA methylation
-    (methylated reads over coverage). All data types share one model of
+    differential analyses: isoform, feature and 3' end usage in bulk and
+    pseudobulk designs (cells nested in donors) and read-level DNA
+    methylation (methylated reads over coverage). All data types share one model of
     binary units with a depth model, a biological variation model and an
     experimental design (two groups, time course, paired or blocked),
     and every simulation returns its ground truth. A semi-simulation
@@ -19,7 +19,7 @@ Description: Simulates count matrices, not reads, for benchmarking
     it.
 License: GPL-3
 biocViews: Software, Transcriptomics, RNASeq, AlternativeSplicing,
-    DifferentialSplicing, DNAMethylation, SingleCell
+    DifferentialSplicing, DNAMethylation, SingleCell, TimeCourse
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3

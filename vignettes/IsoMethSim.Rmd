@@ -20,8 +20,9 @@ differential analyses. It has three parts:
 
 - **Semi-simulation** adds known signal to a real count matrix, or splits
   a single population into two groups to build a null dataset.
-- **Parametric simulators** generate isoform usage in bulk experiments,
-  single cells nested in donors, and read-level DNA methylation.
+- **Parametric simulators** generate isoform and 3' end usage in bulk
+  experiments, single cells nested in donors, and read-level DNA
+  methylation, in two-group, paired, time-course and block designs.
 - **Fitting** estimates the simulator parameters from a real dataset, so
   that a simulation resembles it.
 
@@ -91,6 +92,32 @@ genes <- metadata(usage)$genes
 table(genes$dtu_type, genes$dtu)
 ```
 
+## 3' end usage
+
+`sim_end_usage()` adds polyadenylation site (PAS) clusters to the isoform
+usage simulation: the isoforms of every gene are spread over up to four
+clusters, and a gene has true alternative polyadenylation (APA) when the
+summed usage of one of its clusters changes. A share of the genes also
+gets an internal-priming artefact end upstream of the proximal cluster.
+Its rate can be twice as high in group B (`artefacts = "shifted"`), as
+when RNA integrity differs between conditions. Every end gets the filter
+metrics of a real SQANTI3 row: true ends from full-splice matches and
+artefacts from monoexonic genic intron models. `sqanti_end_pools()` builds
+these pools from any SQANTI3 classification; the package ships a small
+sample.
+
+```{r ends}
+pools <- sqanti_end_pools(system.file(
+  "extdata", "sqanti3_classification_sample.txt.gz", package = "IsoMethSim"
+))
+ends <- run_simulation(sim_end_usage(tx, pools = pools, replicas = 1,
+                                     artefacts = "shifted"),
+                       two_group_experiment(3, seed = 5))
+table(apa = metadata(ends)$genes$apa, dtu = metadata(ends)$genes$dtu)
+table(artefact = rowData(ends)$is_artefact,
+      a_rich = rowData(ends)$perc_a >= 60)
+```
+
 ## Single cells nested in donors
 
 `sim_pseudobulk()` gives every donor its own isoform proportions around
@@ -122,6 +149,40 @@ methylation <- run_simulation(
 )
 c(cpgs = nrow(methylation), dmc = sum(rowData(methylation)$dmc))
 ```
+
+## Paired, time-course and block designs
+
+Besides `two_group_experiment()`, the isoform usage and methylation
+simulators take three designs. The design effects act on the logit of
+every unit (for isoforms, on the log proportions, renormalised within
+the gene), and their sizes are stored in the `CountSimulation`:
+
+- `paired_experiment()` measures every donor in T >= 2 conditions and
+  adds a normal donor effect (standard deviation 0.5 by default) shared
+  by the conditions of a donor.
+- `time_course_experiment()` scales the times to -1 to 1; the units that
+  change follow a linear and quadratic trend, with |b1| between 0.5 and
+  1.5 and |b2| between 0 and 1 by default, stored in `rowData` as `slope`
+  and `curve`.
+- `block_experiment()` crosses two groups with blocks, adds a normal
+  block effect (standard deviation 0.3 by default) and, optionally, a
+  log-normal depth factor per block.
+
+```{r designs}
+course <- run_simulation(sim_methyl_counts(n_units = 3000),
+                         time_course_experiment(c(0, 2, 6, 12), 3,
+                                                seed = 6))
+head(rowData(course)[rowData(course)$dmc, c("mu_a", "mu_b", "slope",
+                                             "curve")])
+blocks <- run_simulation(sim_iso_usage(tx, replicas = 1),
+                         block_experiment(2, 3, seed = 6,
+                                          depth_log_sd = 0.3))
+metadata(blocks)$design$depth
+```
+
+The two-group design keeps its random streams: with the same seed it
+gives the same dataset as before these designs existed, and the designs
+share the truth of the units (which genes change and how) with it.
 
 # Fitting a simulator to real data
 

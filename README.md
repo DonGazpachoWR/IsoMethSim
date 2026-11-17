@@ -21,13 +21,20 @@ All data types share one model: a set of binary units, `y` successes out of
 - a **signal** (isoform swaps, proportion shifts, individual-level
   heterogeneity) recorded as truth.
 
-Planned simulators:
+Simulators:
 
 | Simulator | Units | Origin |
 |---|---|---|
 | Isoform usage (bulk) | isoform and feature classes within genes | tappAS 2 WP08 |
+| 3' end usage (APA) | PAS clusters, with internal-priming artefacts | tappAS 2 WP12 |
 | Pseudobulk | cells nested in donors, summed per donor | tappAS 2 WP12 |
 | Read-level methylation | CpGs, methylated reads over coverage | tappAS 2 WP18p |
+
+The isoform usage and methylation simulators take four designs: two
+groups (`two_group_experiment()`), paired conditions with a donor effect
+on the logit (`paired_experiment()`), time courses with linear and
+quadratic logit trends (`time_course_experiment()`) and two groups in
+blocks with block effects and depth factors (`block_experiment()`).
 
 The semi-simulation module adds known signal to a real count matrix
 (transcript swapping as in satuRn, proportion shifts, binomial thinning) or
@@ -51,8 +58,14 @@ See the vignette for the other simulators, semi-simulation and fitting.
   Nagura and TEMRA semi-simulations identically, file by file.
 - Each simulator was compared with the Python generator it was ported
   from, over 20 seeds per scenario: dataset statistics, and FDP and
-  sensitivity of the tappAS 2 usage tests. The tables are in
-  `dev/results/`.
+  sensitivity of the tappAS 2 usage tests (and of the APA analysis for
+  the 3' end simulator). The paired design was compared with the
+  generator of the tappAS 2 paired benchmark (wp18pp). The time-course
+  and block designs were checked by recovering their logit coefficients
+  with a binomial GLM and by the null rejection rate of the
+  quasi-binomial F test. The tables are in `dev/results/`.
+- With the same seed, the two-group design gives the same datasets as
+  version 0.99.0 (`tests/testthat/test-design-invariant.R`).
 
 ## Relation to MOSim
 
