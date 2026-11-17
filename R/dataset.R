@@ -140,3 +140,62 @@ write_benchmark <- function(dataset, out_dir) {
   result <- nrow(counts)
   return(result)
 }
+
+#' Write a table as pandas does, with the first column as index
+#'
+#' Logical columns are written as `True` and `False`, as pandas, so
+#' that the tappAS 2 readers parse them.
+#'
+#' @param table `data.frame`. Table to write.
+#' @param path `character(1)`. Output file; `.gz` is compressed.
+#' @return `logical(1)`. `TRUE` once written.
+#' @keywords internal
+write_pandas <- function(table, path) {
+  stopifnot(is.data.frame(table), is.character(path))
+  logical_columns <- vapply(table, is.logical, logical(1))
+  table[logical_columns] <- lapply(table[logical_columns], function(x) {
+    ifelse(x, "True", "False")
+  })
+  connection <- if (endsWith(path, ".gz")) gzfile(path) else path
+  utils::write.table(table, connection, sep = "\t", quote = FALSE,
+                     row.names = FALSE)
+  result <- TRUE
+  return(result)
+}
+
+#' Write an isoform usage dataset in the WP08 format of tappAS 2
+#'
+#' Writes the files that the tappAS 2 usage benchmarks read
+#' (wp08_sim.py): `counts.tsv.gz`, `tx.tsv.gz` (gene, p1, p2, od),
+#' `genes.tsv.gz` (dtu, dtu_type, de_fold and, with heterogeneity,
+#' het), `features.tsv.gz`, `classes.tsv.gz` and `class_inc.tsv.gz`.
+#'
+#' @param dataset `SummarizedExperiment`. Output of a [SimIsoUsage-class]
+#'   simulation.
+#' @param out_dir `character(1)`. Output folder, created if missing.
+#' @return `integer(1)`. Number of transcripts written.
+#' @export
+write_usage_dataset <- function(dataset, out_dir) {
+  stopifnot(methods::is(dataset, "SummarizedExperiment"),
+            is.character(out_dir), length(out_dir) == 1)
+  meta <- S4Vectors::metadata(dataset)
+  if (!all(c("genes", "features", "classes", "class_inc") %in%
+             names(meta))) {
+    stop("dataset is not an isoform usage simulation.")
+  }
+  dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+  row_data <- SummarizedExperiment::rowData(dataset)
+  counts <- SummarizedExperiment::assay(dataset, "counts")
+  path <- function(name) file.path(out_dir, name)
+  write_pandas(data.frame(tx = rownames(counts), counts,
+                          check.names = FALSE), path("counts.tsv.gz"))
+  write_pandas(data.frame(tx = rownames(counts), gene = row_data$gene_id,
+                          p1 = row_data$p1, p2 = row_data$p2,
+                          od = row_data$od), path("tx.tsv.gz"))
+  write_pandas(meta$genes, path("genes.tsv.gz"))
+  write_pandas(meta$features, path("features.tsv.gz"))
+  write_pandas(meta$classes, path("classes.tsv.gz"))
+  write_pandas(meta$class_inc, path("class_inc.tsv.gz"))
+  result <- nrow(counts)
+  return(result)
+}
