@@ -11,13 +11,13 @@
 #' @return `list`. `transcripts` and `features` data.frames.
 small_reference <- function() {
   tx <- utils::read.delim(system.file("extdata", "tutorial_tx.tsv.gz",
-                                      package = "countsim"))
+                                      package = "IsoMethSim"))
   names(tx)[1] <- "tx"
   genes <- unique(tx$gene)[1:300]
   tx <- tx[tx$gene %in% genes, ]
   feats <- utils::read.delim(system.file("extdata",
                                          "tutorial_features.tsv.gz",
-                                         package = "countsim"))
+                                         package = "IsoMethSim"))
   result <- list(transcripts = tx, features = feats[feats$tx %in% tx$tx, ])
   return(result)
 }

@@ -86,7 +86,7 @@ setClass("SimIsoUsage", contains = "CountSimulator",
 #' @return `SimIsoUsage`.
 #' @examples
 #' tx <- read.delim(system.file("extdata", "tutorial_tx.tsv.gz",
-#'                              package = "countsim"))
+#'                              package = "IsoMethSim"))
 #' names(tx)[1] <- "tx"
 #' tx <- tx[tx$gene %in% unique(tx$gene)[1:50], ]
 #' dataset <- run_simulation(sim_iso_usage(tx, replicas = 1),
@@ -96,13 +96,13 @@ setClass("SimIsoUsage", contains = "CountSimulator",
 sim_iso_usage <- function(transcripts = NULL, features = NULL, ...) {
   if (is.null(transcripts)) {
     transcripts <- utils::read.delim(
-      system.file("extdata", "tutorial_tx.tsv.gz", package = "countsim")
+      system.file("extdata", "tutorial_tx.tsv.gz", package = "IsoMethSim")
     )
     names(transcripts)[1] <- "tx"
     if (is.null(features)) {
       features <- utils::read.delim(
         system.file("extdata", "tutorial_features.tsv.gz",
-                    package = "countsim")
+                    package = "IsoMethSim")
       )
     }
   }

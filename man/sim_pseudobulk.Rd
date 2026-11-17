@@ -20,7 +20,7 @@ Create a single-cell simulator with donors
 }
 \examples{
 tx <- read.delim(system.file("extdata", "tutorial_tx.tsv.gz",
-                             package = "countsim"))
+                             package = "IsoMethSim"))
 names(tx)[1] <- "tx"
 tx <- tx[tx$gene \%in\% unique(tx$gene)[1:50], ]
 cells <- run_simulation(sim_pseudobulk(tx, mean_cells = 20),

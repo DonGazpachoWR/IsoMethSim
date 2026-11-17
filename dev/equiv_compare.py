@@ -1,7 +1,7 @@
 """
 equiv_compare.py
 
-Compare the countsim (R) and Python generators of WP19 seed by seed in
+Compare the IsoMethSim (R) and Python generators of WP19 seed by seed in
 distribution: for every scenario and statistic, the mean of each
 generator over the seeds and the Welch 95 % confidence interval of the
 difference R - Python. A statistic passes when the interval contains 0.

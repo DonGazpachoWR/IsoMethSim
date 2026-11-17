@@ -7,7 +7,7 @@
 
 small_tx <- function() {
   tx <- utils::read.delim(system.file("extdata", "tutorial_tx.tsv.gz",
-                                      package = "countsim"))
+                                      package = "IsoMethSim"))
   names(tx)[1] <- "tx"
   result <- tx[tx$gene %in% unique(tx$gene)[1:200], ]
   return(result)

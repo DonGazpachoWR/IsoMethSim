@@ -2,7 +2,7 @@
 # Purpose: Freeze the output of the original satuRn-style semisimulation
 #   of tappAS 2 (benchmark_set() of wp18k_gtex_sets.R and write_dataset()
 #   of wp18e_export_saturn.R) on a synthetic count matrix, so that the
-#   tests of countsim can check that semisim_swap() and write_benchmark()
+#   tests of IsoMethSim can check that semisim_swap() and write_benchmark()
 #   reproduce it exactly. Run from the package root:
 #   Rscript dev/make_legacy_fixture.R LEGACY_DIR
 #   (LEGACY_DIR: folder with wp18k_gtex_sets.R and wp18e_export_saturn.R)

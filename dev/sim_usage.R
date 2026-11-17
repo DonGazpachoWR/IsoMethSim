@@ -7,7 +7,7 @@
 # Author: Adrian Berenguer-Agustí (I2SysBio-CSIC)
 # Date: 2026-11-17
 
-suppressPackageStartupMessages(library(countsim))
+suppressPackageStartupMessages(library(IsoMethSim))
 
 main <- function() {
   args <- commandArgs(trailingOnly = TRUE)

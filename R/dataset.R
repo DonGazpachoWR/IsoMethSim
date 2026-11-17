@@ -1,5 +1,5 @@
 # File: dataset.R
-# Purpose: Common container of countsim datasets (a SummarizedExperiment
+# Purpose: Common container of IsoMethSim datasets (a SummarizedExperiment
 #   with the truth in rowData and the design in colData), pseudobulk
 #   aggregation of cells by donor, and export to the plain-table format
 #   of the tappAS 2 benchmarks.
@@ -190,7 +190,7 @@ write_pandas <- function(table, path) {
 #' @return `integer(1)`. Number of transcripts written.
 #' @examples
 #' tx <- read.delim(system.file("extdata", "tutorial_tx.tsv.gz",
-#'                              package = "countsim"))
+#'                              package = "IsoMethSim"))
 #' names(tx)[1] <- "tx"
 #' tx <- tx[tx$gene %in% unique(tx$gene)[1:50], ]
 #' dataset <- run_simulation(sim_iso_usage(tx, replicas = 1),

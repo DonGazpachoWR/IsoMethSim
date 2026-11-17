@@ -1,11 +1,11 @@
-# countsim
+# IsoMethSim
 
 Count-level simulation and semi-simulation of sequencing experiments for
 benchmarking differential analyses. **Work in progress, not usable yet.**
 
 ## Scope
 
-countsim generates count matrices and their ground truth, not reads. It
+IsoMethSim generates count matrices and their ground truth, not reads. It
 complements read simulators such as SQANTI-SIM, which target transcript
 discovery, and regulatory-network simulators such as MOSim, which work at
 the gene or region level.
@@ -38,7 +38,7 @@ parameters from a real dataset.
 ## Quick start
 
 ```r
-library(countsim)
+library(IsoMethSim)
 dataset <- run_simulation(sim_methyl_counts(regime = "bb", profile = "lr"),
                           two_group_experiment(6, seed = 1))
 ```

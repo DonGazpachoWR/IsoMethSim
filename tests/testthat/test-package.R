@@ -5,5 +5,5 @@
 # Date: 2026-11-17
 
 test_that("the package namespace loads", {
-  expect_true(isNamespaceLoaded("countsim"))
+  expect_true(isNamespaceLoaded("IsoMethSim"))
 })

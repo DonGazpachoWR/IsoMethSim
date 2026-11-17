@@ -55,7 +55,7 @@ setClass("SimPseudobulk", contains = "CountSimulator",
 #' @return `SimPseudobulk`.
 #' @examples
 #' tx <- read.delim(system.file("extdata", "tutorial_tx.tsv.gz",
-#'                              package = "countsim"))
+#'                              package = "IsoMethSim"))
 #' names(tx)[1] <- "tx"
 #' tx <- tx[tx$gene %in% unique(tx$gene)[1:50], ]
 #' cells <- run_simulation(sim_pseudobulk(tx, mean_cells = 20),
@@ -65,7 +65,7 @@ setClass("SimPseudobulk", contains = "CountSimulator",
 sim_pseudobulk <- function(transcripts = NULL, ...) {
   if (is.null(transcripts)) {
     transcripts <- utils::read.delim(
-      system.file("extdata", "tutorial_tx.tsv.gz", package = "countsim")
+      system.file("extdata", "tutorial_tx.tsv.gz", package = "IsoMethSim")
     )
     names(transcripts)[1] <- "tx"
   }

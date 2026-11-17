@@ -1,10 +1,10 @@
-# File: countsim-package.R
-# Purpose: Package-level documentation of countsim.
+# File: IsoMethSim-package.R
+# Purpose: Package-level documentation of IsoMethSim.
 # Version: 0.0.0.9000
 # Author: Adrian Berenguer-Agustí (I2SysBio-CSIC)
 # Date: 2026-11-17
 
-#' countsim: count-level simulation and semi-simulation
+#' IsoMethSim: count-level simulation and semi-simulation
 #'
 #' Simulates count matrices with their ground truth for benchmarking
 #' differential isoform usage (bulk and pseudobulk) and differential

@@ -1,10 +1,10 @@
 ---
-title: "Simulating count data with countsim"
+title: "Simulating count data with IsoMethSim"
 author: "Adrian Berenguer-Agustí (I2SysBio-CSIC)"
 date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Simulating count data with countsim}
+  %\VignetteIndexEntry{Simulating count data with IsoMethSim}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -15,7 +15,7 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
 # Overview
 
-countsim simulates count matrices, not reads, for benchmarking
+IsoMethSim simulates count matrices, not reads, for benchmarking
 differential analyses. It has three parts:
 
 - **Semi-simulation** adds known signal to a real count matrix, or splits
@@ -30,7 +30,7 @@ Every function returns a `SummarizedExperiment`. The truth is stored in
 `metadata`.
 
 ```{r load}
-library(countsim)
+library(IsoMethSim)
 library(SummarizedExperiment)
 ```
 
@@ -82,7 +82,7 @@ are grouped into equivalence classes for feature-level tests.
 
 ```{r usage}
 tx <- read.delim(system.file("extdata", "tutorial_tx.tsv.gz",
-                             package = "countsim"))
+                             package = "IsoMethSim"))
 names(tx)[1] <- "tx"
 tx <- tx[tx$gene %in% unique(tx$gene)[1:300], ]
 usage <- run_simulation(sim_iso_usage(tx, replicas = 1, ambiguity = TRUE),

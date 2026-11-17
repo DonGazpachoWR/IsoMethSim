@@ -1,4 +1,4 @@
-# countsim 0.99.0
+# IsoMethSim 0.99.0
 
 * Semi-simulation: `semisim_swap()` (satuRn transcript swapping,
   identical to satuRn and tappAS 2 for the same seed; `frac_genes = 0`

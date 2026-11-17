@@ -1,5 +1,5 @@
 # File: helper-tempdir.R
-# Purpose: Test helpers of countsim.
+# Purpose: Test helpers of IsoMethSim.
 # Version: 0.1.0
 # Author: Adrian Berenguer-Agustí (I2SysBio-CSIC)
 # Date: 2026-11-17
@@ -9,7 +9,7 @@
 #' @param env `environment`. Frame whose exit deletes the folder.
 #' @return `character(1)`. Path of the folder.
 withr_tempdir <- function(env = parent.frame()) {
-  result <- tempfile("countsim_")
+  result <- tempfile("IsoMethSim_")
   dir.create(result)
   do.call(on.exit, list(substitute(unlink(path, recursive = TRUE),
                                    list(path = result)), add = TRUE),

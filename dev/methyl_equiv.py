@@ -2,7 +2,7 @@
 methyl_equiv.py
 
 One equivalence run of WP19 for the methylation simulator: the dataset
-comes from wp18p_sim.py (py) or from countsim (r, folder written by
+comes from wp18p_sim.py (py) or from IsoMethSim (r, folder written by
 sim_methyl.R). Both are summarised and tested with QB-trend and W-slope
 as in WP18p (prior without the separated CpGs, deviance test), with
 Benjamini-Hochberg at 5 %.

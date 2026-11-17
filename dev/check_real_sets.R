@@ -1,5 +1,5 @@
 # File: check_real_sets.R
-# Purpose: Rebuild with countsim some of the real semisimulated datasets of
+# Purpose: Rebuild with IsoMethSim some of the real semisimulated datasets of
 #   tappAS 2 (GTEx adrenal gland as satuRn, Nagura and TEMRA with
 #   wp18n_nagura_sets.R) and compare the three exported files with the
 #   original ones. Runs on Garnatxa.
@@ -9,7 +9,7 @@
 # Author: Adrian Berenguer-Agustí (I2SysBio-CSIC)
 # Date: 2026-11-17
 
-suppressPackageStartupMessages(library(countsim))
+suppressPackageStartupMessages(library(IsoMethSim))
 
 #' Read a population in the format of wp18e_external.py.
 #'

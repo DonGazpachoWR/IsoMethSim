@@ -2,7 +2,7 @@
 pseudobulk_equiv.py
 
 One equivalence run of WP19 for the pseudobulk simulator: the cells come
-from wp12_pseudobulk_sim.py (py) or from countsim (r, folder written by
+from wp12_pseudobulk_sim.py (py) or from IsoMethSim (r, folder written by
 sim_pseudobulk.R), and both are evaluated as in the WP12 calibration:
 the usage model on the pseudobulk counts and on the cells taken as
 replicates, with the gene FDP and sensitivity.

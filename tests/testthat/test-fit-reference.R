@@ -26,7 +26,7 @@ test_that("fit_methyl_reference recovers rho and the coverage profile", {
 
 test_that("fit_usage_reference recovers the gene dispersion", {
   tx <- utils::read.delim(system.file("extdata", "tutorial_tx.tsv.gz",
-                                      package = "countsim"))
+                                      package = "IsoMethSim"))
   names(tx)[1] <- "tx"
   tx <- tx[tx$gene %in% unique(tx$gene)[1:1500], ]
   population <- run_simulation(

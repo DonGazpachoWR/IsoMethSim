@@ -2,7 +2,7 @@
 usage_stats.py
 
 Summary statistics of one isoform usage dataset in the WP08 format, to
-compare the datasets of wp08_sim.py and of countsim (SimIsoUsage):
+compare the datasets of wp08_sim.py and of IsoMethSim (SimIsoUsage):
 sizes, truth, depth, library sizes, quantification overdispersion and
 the negative binomial dispersion of the null transcripts.
 

@@ -23,7 +23,7 @@ het), \code{features.tsv.gz}, \code{classes.tsv.gz} and \code{class_inc.tsv.gz}.
 }
 \examples{
 tx <- read.delim(system.file("extdata", "tutorial_tx.tsv.gz",
-                             package = "countsim"))
+                             package = "IsoMethSim"))
 names(tx)[1] <- "tx"
 tx <- tx[tx$gene \%in\% unique(tx$gene)[1:50], ]
 dataset <- run_simulation(sim_iso_usage(tx, replicas = 1),

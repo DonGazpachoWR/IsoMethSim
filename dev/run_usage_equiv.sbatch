@@ -8,7 +8,7 @@
 #SBATCH --output=/home/adrianbe/tappas_bench/wp19/logs/usage_%A_%a.log
 # File: run_usage_equiv.sbatch
 # Purpose: One task of the WP19 equivalence runs: simulate a WP08
-#   dataset with wp08_sim.py (py) or countsim (r), summarise it and run
+#   dataset with wp08_sim.py (py) or IsoMethSim (r), summarise it and run
 #   the WP18 usage benchmark (wp18_sim.py) on it.
 # Version: 1.0
 # Author: Adrian Berenguer-Agustí (I2SysBio-CSIC)
