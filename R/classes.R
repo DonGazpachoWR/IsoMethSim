@@ -18,6 +18,10 @@
 #' @slot design `data.frame`. One row per sample: `sample_id`, `group`
 #'   and, when it applies, `donor`.
 #' @slot seed `numeric`. Seed of the experiment.
+#' @return An object of class `CountSimulation`, made with
+#'   [two_group_experiment()].
+#' @examples
+#' two_group_experiment(2, seed = 1)@design
 #' @export
 setClass("CountSimulation",
          slots = c(design = "data.frame", seed = "numeric"))
@@ -31,6 +35,10 @@ setClass("CountSimulation",
 #' @slot params `list`. Parameters of the generative model.
 #' @slot truth `list`. Ground truth drawn by initializeData.
 #' @slot sim_data `list`. Simulated assays drawn by simulateCounts.
+#' @return A virtual class; see [SimIsoUsage-class],
+#'   [SimPseudobulk-class] and [SimMethylCounts-class].
+#' @examples
+#' methods::getClass("CountSimulator")
 #' @export
 setClass("CountSimulator",
          representation("VIRTUAL", name = "character", params = "list",
@@ -41,6 +49,13 @@ setClass("CountSimulator",
 #' @param object `CountSimulator`.
 #' @param simulation `CountSimulation`.
 #' @return `CountSimulator`. The object with its `truth` slot filled.
+#' @examples
+#' simulator <- sim_methyl_counts(n_units = 500)
+#' simulation <- two_group_experiment(2, seed = 1)
+#' set.seed(1)
+#' simulator <- initializeData(simulator, simulation)
+#' simulator <- simulateCounts(simulator, simulation)
+#' postSimulation(simulator, simulation)
 #' @export
 # The camelCase names of the generics are those of MOSim.
 setGeneric("initializeData", function(object, simulation) { # nolint
@@ -52,6 +67,13 @@ setGeneric("initializeData", function(object, simulation) { # nolint
 #' @param object `CountSimulator`. With its truth drawn.
 #' @param simulation `CountSimulation`.
 #' @return `CountSimulator`. The object with its `sim_data` slot filled.
+#' @examples
+#' simulator <- sim_methyl_counts(n_units = 500)
+#' simulation <- two_group_experiment(2, seed = 1)
+#' set.seed(1)
+#' simulator <- initializeData(simulator, simulation)
+#' simulator <- simulateCounts(simulator, simulation)
+#' postSimulation(simulator, simulation)
 #' @export
 setGeneric("simulateCounts", function(object, simulation) { # nolint
   standardGeneric("simulateCounts")
@@ -63,6 +85,13 @@ setGeneric("simulateCounts", function(object, simulation) { # nolint
 #' @param simulation `CountSimulation`.
 #' @return `SummarizedExperiment`. Counts with the truth in `rowData`,
 #'   the design in `colData` and the remaining truth in `metadata`.
+#' @examples
+#' simulator <- sim_methyl_counts(n_units = 500)
+#' simulation <- two_group_experiment(2, seed = 1)
+#' set.seed(1)
+#' simulator <- initializeData(simulator, simulation)
+#' simulator <- simulateCounts(simulator, simulation)
+#' postSimulation(simulator, simulation)
 #' @export
 setGeneric("postSimulation", function(object, simulation) { # nolint
   standardGeneric("postSimulation")
@@ -75,6 +104,8 @@ setGeneric("postSimulation", function(object, simulation) { # nolint
 #' @param groups `character(2)`. Labels of the groups; samples are named
 #'   `<group>_<i>`.
 #' @return `CountSimulation`.
+#' @examples
+#' two_group_experiment(3, seed = 1)
 #' @export
 two_group_experiment <- function(n_per_group, seed, groups = c("A", "B")) {
   stopifnot(is.numeric(n_per_group), length(n_per_group) == 1,
@@ -93,15 +124,20 @@ two_group_experiment <- function(n_per_group, seed, groups = c("A", "B")) {
 #'
 #' Calls [initializeData()], [simulateCounts()] and [postSimulation()]
 #' in turn, with the seed of the experiment set before the first step.
+#' The random stream of the session is restored afterwards.
 #'
 #' @param simulator `CountSimulator`.
 #' @param simulation `CountSimulation`.
 #' @return `SummarizedExperiment`. Output of postSimulation.
+#' @examples
+#' dataset <- run_simulation(sim_methyl_counts(n_units = 2000),
+#'                           two_group_experiment(3, seed = 1))
+#' dataset
 #' @export
 run_simulation <- function(simulator, simulation) {
   stopifnot(methods::is(simulator, "CountSimulator"),
             methods::is(simulation, "CountSimulation"))
-  set.seed(simulation@seed)
+  local_seed(simulation@seed)
   simulator <- initializeData(simulator, simulation)
   simulator <- simulateCounts(simulator, simulation)
   result <- postSimulation(simulator, simulation)

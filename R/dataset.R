@@ -47,6 +47,11 @@ build_dataset <- function(assays, row_data, design, metadata) {
 #'   (e.g. condition) are carried to the donor samples.
 #' @return `SummarizedExperiment`. Assay `counts` (features x donors);
 #'   `colData` with `n_cells` and the carried columns.
+#' @examples
+#' cells <- matrix(rpois(40, 3), nrow = 4,
+#'                 dimnames = list(sprintf("t%d", 1:4), sprintf("c%d", 1:10)))
+#' donors <- pseudobulk(cells, rep(c("d1", "d2"), each = 5))
+#' SummarizedExperiment::assay(donors)
 #' @export
 pseudobulk <- function(cell_counts, donor, min_cells = 1,
                        cell_data = NULL) {
@@ -108,6 +113,15 @@ pseudobulk <- function(cell_counts, donor, min_cells = 1,
 #'   (as from [semisim_swap()]).
 #' @param out_dir `character(1)`. Output folder, created if missing.
 #' @return `integer(1)`. Number of transcripts written.
+#' @examples
+#' set.seed(1)
+#' counts <- matrix(rnbinom(600 * 12, mu = 50, size = 10), nrow = 600,
+#'                  dimnames = list(sprintf("t%d", 1:600),
+#'                                  sprintf("s%d", 1:12)))
+#' tx2gene <- data.frame(isoform_id = rownames(counts),
+#'                       gene_id = sprintf("g%d", rep(1:200, each = 3)))
+#' dataset <- semisim_swap(counts, tx2gene, n_per_group = 4, seed = 1)
+#' write_benchmark(dataset, file.path(tempdir(), "swap"))
 #' @export
 write_benchmark <- function(dataset, out_dir) {
   stopifnot(methods::is(dataset, "SummarizedExperiment"),
@@ -174,6 +188,14 @@ write_pandas <- function(table, path) {
 #'   simulation.
 #' @param out_dir `character(1)`. Output folder, created if missing.
 #' @return `integer(1)`. Number of transcripts written.
+#' @examples
+#' tx <- read.delim(system.file("extdata", "tutorial_tx.tsv.gz",
+#'                              package = "countsim"))
+#' names(tx)[1] <- "tx"
+#' tx <- tx[tx$gene %in% unique(tx$gene)[1:50], ]
+#' dataset <- run_simulation(sim_iso_usage(tx, replicas = 1),
+#'                           two_group_experiment(3, seed = 1))
+#' write_usage_dataset(dataset, file.path(tempdir(), "usage"))
 #' @export
 write_usage_dataset <- function(dataset, out_dir) {
   stopifnot(methods::is(dataset, "SummarizedExperiment"),
@@ -197,5 +219,48 @@ write_usage_dataset <- function(dataset, out_dir) {
   write_pandas(meta$classes, path("classes.tsv.gz"))
   write_pandas(meta$class_inc, path("class_inc.tsv.gz"))
   result <- nrow(counts)
+  return(result)
+}
+
+#' Write a methylation dataset in the WP18p format of tappAS 2
+#'
+#' Writes `meth.tsv.gz` (test, pos and `m_<sample>`, `y_<sample>` for
+#' every sample), `design.tsv` (sample, group) and `truth.tsv.gz` (test,
+#' dmc, mu_a, mu_b, rho, dmr), the files that the WP18p methods
+#' (wp18p_r.R) read.
+#'
+#' @param dataset `SummarizedExperiment`. Output of a
+#'   [SimMethylCounts-class] simulation.
+#' @param out_dir `character(1)`. Output folder, created if missing.
+#' @return `integer(1)`. Number of CpGs written.
+#' @examples
+#' dataset <- run_simulation(sim_methyl_counts(n_units = 2000),
+#'                           two_group_experiment(3, seed = 1))
+#' write_methylation_dataset(dataset, file.path(tempdir(), "meth"))
+#' @export
+write_methylation_dataset <- function(dataset, out_dir) {
+  stopifnot(methods::is(dataset, "SummarizedExperiment"),
+            all(c("methylated", "coverage") %in%
+                  SummarizedExperiment::assayNames(dataset)),
+            is.character(out_dir), length(out_dir) == 1)
+  dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+  y <- SummarizedExperiment::assay(dataset, "methylated")
+  m <- SummarizedExperiment::assay(dataset, "coverage")
+  row_data <- SummarizedExperiment::rowData(dataset)
+  interleaved <- do.call(cbind, lapply(seq_len(ncol(y)), function(k) {
+    stats::setNames(data.frame(m[, k], y[, k]),
+                    paste0(c("m_", "y_"), colnames(y)[k]))
+  }))
+  write_pandas(data.frame(test = rownames(y), pos = row_data$position,
+                          interleaved, check.names = FALSE),
+               file.path(out_dir, "meth.tsv.gz"))
+  write_pandas(data.frame(
+    sample = colnames(y), group = SummarizedExperiment::colData(dataset)$group
+  ), file.path(out_dir, "design.tsv"))
+  write_pandas(data.frame(test = rownames(y), dmc = row_data$dmc,
+                          mu_a = row_data$mu_a, mu_b = row_data$mu_b,
+                          rho = row_data$rho, dmr = row_data$dmr),
+               file.path(out_dir, "truth.tsv.gz"))
+  result <- nrow(y)
   return(result)
 }

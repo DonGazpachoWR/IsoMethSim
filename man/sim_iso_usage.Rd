@@ -24,3 +24,12 @@ The default reference is the set of genes of the tappAS tutorial
 (mouse, 6 792 transcripts) with their functional features, as in the
 WP08 simulation of tappAS 2.
 }
+\examples{
+tx <- read.delim(system.file("extdata", "tutorial_tx.tsv.gz",
+                             package = "countsim"))
+names(tx)[1] <- "tx"
+tx <- tx[tx$gene \%in\% unique(tx$gene)[1:50], ]
+dataset <- run_simulation(sim_iso_usage(tx, replicas = 1),
+                          two_group_experiment(3, seed = 1))
+head(S4Vectors::metadata(dataset)$genes)
+}

@@ -32,6 +32,27 @@ Planned simulators:
 The semi-simulation module adds known signal to a real count matrix
 (transcript swapping as in satuRn, proportion shifts, binomial thinning) or
 builds null datasets by random splits of a homogeneous population.
+`fit_usage_reference()` and `fit_methyl_reference()` estimate the simulator
+parameters from a real dataset.
+
+## Quick start
+
+```r
+library(countsim)
+dataset <- run_simulation(sim_methyl_counts(regime = "bb", profile = "lr"),
+                          two_group_experiment(6, seed = 1))
+```
+
+See the vignette for the other simulators, semi-simulation and fitting.
+
+## Validation
+
+- `semisim_swap()` rebuilds the satuRn GTEx dataset and the tappAS 2
+  Nagura and TEMRA semi-simulations identically, file by file.
+- Each simulator was compared with the Python generator it was ported
+  from, over 20 seeds per scenario: dataset statistics, and FDP and
+  sensitivity of the tappAS 2 usage tests. The tables are in
+  `dev/results/`.
 
 ## Relation to MOSim
 

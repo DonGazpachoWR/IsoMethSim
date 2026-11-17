@@ -85,7 +85,7 @@ check_transcript_input <- function(counts, tx2gene) {
 #' @keywords internal
 swap_benchmark <- function(counts, tx2gene, n_per_group, seed,
                            frac_genes) {
-  set.seed(seed)
+  local_seed(seed)
   local_design <- draw_two_groups(colnames(counts), n_per_group)
   y <- edgeR::DGEList(counts = counts[, local_design$sample_id])
   design <- stats::model.matrix(~condition, data = local_design)
@@ -157,6 +157,15 @@ swap_benchmark <- function(counts, tx2gene, n_per_group, seed,
 #'   `condition`; `rowData` with `gene_id`, `tx_swapped` and
 #'   `gene_modified` (any transcript of the gene swapped); `metadata`
 #'   with the method, the seed and the parameters.
+#' @examples
+#' set.seed(1)
+#' counts <- matrix(rnbinom(600 * 12, mu = 50, size = 10), nrow = 600,
+#'                  dimnames = list(sprintf("t%d", 1:600),
+#'                                  sprintf("s%d", 1:12)))
+#' tx2gene <- data.frame(isoform_id = rownames(counts),
+#'                       gene_id = sprintf("g%d", rep(1:200, each = 3)))
+#' dataset <- semisim_swap(counts, tx2gene, n_per_group = 4, seed = 1)
+#' table(SummarizedExperiment::rowData(dataset)$tx_swapped)
 #' @export
 semisim_swap <- function(counts, tx2gene, n_per_group, seed,
                          frac_genes = 0.15) {
@@ -208,6 +217,15 @@ semisim_swap <- function(counts, tx2gene, n_per_group, seed,
 #'   `colData` with `condition`; `rowData` with `level` (pooled level of
 #'   the drawn samples before the shift), `differential` and `shift`
 #'   (signed target shift of group `b`, 0 when not differential).
+#' @examples
+#' dataset <- run_simulation(sim_methyl_counts(n_units = 2000),
+#'                           two_group_experiment(3, seed = 1))
+#' shifted <- semisim_shift(
+#'   SummarizedExperiment::assay(dataset, "methylated"),
+#'   SummarizedExperiment::assay(dataset, "coverage"), n_per_group = 2,
+#'   seed = 1
+#' )
+#' sum(SummarizedExperiment::rowData(shifted)$differential)
 #' @export
 semisim_shift <- function(methylated, coverage, n_per_group, seed,
                           frac_units = 0.1, delta_min = 0.1,
@@ -222,7 +240,7 @@ semisim_shift <- function(methylated, coverage, n_per_group, seed,
   if (any(methylated > coverage) || any(methylated < 0)) {
     stop("methylated must lie between 0 and coverage.")
   }
-  set.seed(seed)
+  local_seed(seed)
   design <- draw_two_groups(colnames(coverage), n_per_group)
   y <- methylated[, design$sample_id]
   m <- coverage[, design$sample_id]
@@ -282,6 +300,15 @@ semisim_shift <- function(methylated, coverage, n_per_group, seed,
 #' @return `SummarizedExperiment`. Assay `counts`; `colData` with
 #'   `condition`; `rowData` with `differential` and `lfc` (log2 fold
 #'   change of `b` over `a`, 0 when not differential).
+#' @examples
+#' set.seed(1)
+#' counts <- matrix(rnbinom(600 * 12, mu = 50, size = 10), nrow = 600,
+#'                  dimnames = list(sprintf("t%d", 1:600),
+#'                                  sprintf("s%d", 1:12)))
+#' tx2gene <- data.frame(isoform_id = rownames(counts),
+#'                       gene_id = sprintf("g%d", rep(1:200, each = 3)))
+#' dataset <- semisim_thin(counts, n_per_group = 4, seed = 1)
+#' summary(SummarizedExperiment::rowData(dataset)$lfc)
 #' @export
 semisim_thin <- function(counts, n_per_group, seed, frac_genes = 0.1,
                          lfc_min = 0.5, lfc_max = 2) {
@@ -292,7 +319,7 @@ semisim_thin <- function(counts, n_per_group, seed, frac_genes = 0.1,
   if (any(counts < 0) || any(counts != round(counts))) {
     stop("counts must be non-negative whole numbers.")
   }
-  set.seed(seed)
+  local_seed(seed)
   design <- draw_two_groups(colnames(counts), n_per_group)
   x <- counts[, design$sample_id]
   chosen <- sample.int(nrow(x), round(nrow(x) * frac_genes))

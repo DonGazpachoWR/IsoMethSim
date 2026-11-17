@@ -21,3 +21,12 @@ Writes the files that the tappAS 2 usage benchmarks read
 \code{genes.tsv.gz} (dtu, dtu_type, de_fold and, with heterogeneity,
 het), \code{features.tsv.gz}, \code{classes.tsv.gz} and \code{class_inc.tsv.gz}.
 }
+\examples{
+tx <- read.delim(system.file("extdata", "tutorial_tx.tsv.gz",
+                             package = "countsim"))
+names(tx)[1] <- "tx"
+tx <- tx[tx$gene \%in\% unique(tx$gene)[1:50], ]
+dataset <- run_simulation(sim_iso_usage(tx, replicas = 1),
+                          two_group_experiment(3, seed = 1))
+write_usage_dataset(dataset, file.path(tempdir(), "usage"))
+}

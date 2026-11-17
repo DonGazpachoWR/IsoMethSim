@@ -4,3 +4,8 @@
 .Ruserdata
 *.Rcheck/
 *.tar.gz
+.ruff_cache/
+doc
+Meta
+/doc/
+/Meta/

@@ -17,4 +17,10 @@ run_simulation(simulator, simulation)
 \description{
 Calls \code{\link[=initializeData]{initializeData()}}, \code{\link[=simulateCounts]{simulateCounts()}} and \code{\link[=postSimulation]{postSimulation()}}
 in turn, with the seed of the experiment set before the first step.
+The random stream of the session is restored afterwards.
+}
+\examples{
+dataset <- run_simulation(sim_methyl_counts(n_units = 2000),
+                          two_group_experiment(3, seed = 1))
+dataset
 }

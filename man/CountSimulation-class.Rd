@@ -4,6 +4,10 @@
 \name{CountSimulation-class}
 \alias{CountSimulation-class}
 \title{Settings of one simulated experiment}
+\value{
+An object of class \code{CountSimulation}, made with
+\code{\link[=two_group_experiment]{two_group_experiment()}}.
+}
 \description{
 Holds the experimental design and the seed shared by the simulators,
 as the \code{MOSimulation} object of MOSim.
@@ -17,3 +21,6 @@ and, when it applies, \code{donor}.}
 \item{\code{seed}}{\code{numeric}. Seed of the experiment.}
 }}
 
+\examples{
+two_group_experiment(2, seed = 1)@design
+}

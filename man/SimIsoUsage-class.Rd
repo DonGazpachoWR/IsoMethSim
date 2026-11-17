@@ -19,6 +19,9 @@
 
 \item{simulation}{\code{CountSimulation}. Two groups, A first.}
 }
+\value{
+An object of class \code{SimIsoUsage}, made with \code{\link[=sim_iso_usage]{sim_iso_usage()}}.
+}
 \description{
 Simulator of isoform and feature usage
 }
@@ -45,3 +48,6 @@ and \code{mu} (mean count).}
 \code{gene}, \code{cat} and \code{tx}.}
 }}
 
+\examples{
+methods::getClass("SimIsoUsage")
+}

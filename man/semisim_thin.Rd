@@ -41,3 +41,13 @@ Binomial(count, 2^-|lfc|) (Gerard 2020, seqgendiff). Half the changes
 are positive on average, so both groups lose about the same share of
 their libraries; normalization still has to absorb it.
 }
+\examples{
+set.seed(1)
+counts <- matrix(rnbinom(600 * 12, mu = 50, size = 10), nrow = 600,
+                 dimnames = list(sprintf("t\%d", 1:600),
+                                 sprintf("s\%d", 1:12)))
+tx2gene <- data.frame(isoform_id = rownames(counts),
+                      gene_id = sprintf("g\%d", rep(1:200, each = 3)))
+dataset <- semisim_thin(counts, n_per_group = 4, seed = 1)
+summary(SummarizedExperiment::rowData(dataset)$lfc)
+}

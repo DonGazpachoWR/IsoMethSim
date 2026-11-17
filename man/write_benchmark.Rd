@@ -23,3 +23,13 @@ per sample), \code{design.tsv} (sample, condition) and \code{meta.tsv.gz}
 (transcript, gene, gene_modified as 0/1). The files are the same as
 those of the original exporter for the same dataset.
 }
+\examples{
+set.seed(1)
+counts <- matrix(rnbinom(600 * 12, mu = 50, size = 10), nrow = 600,
+                 dimnames = list(sprintf("t\%d", 1:600),
+                                 sprintf("s\%d", 1:12)))
+tx2gene <- data.frame(isoform_id = rownames(counts),
+                      gene_id = sprintf("g\%d", rep(1:200, each = 3)))
+dataset <- semisim_swap(counts, tx2gene, n_per_group = 4, seed = 1)
+write_benchmark(dataset, file.path(tempdir(), "swap"))
+}

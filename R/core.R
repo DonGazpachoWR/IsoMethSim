@@ -6,6 +6,35 @@
 # Author: Adrian Berenguer-Agustí (I2SysBio-CSIC)
 # Date: 2026-11-17
 
+#' Seed the generator until the calling function returns
+#'
+#' Sets the seed and registers, in the calling function, the
+#' restoration of the previous state of the generator on exit, so that
+#' a seeded simulation does not change the random stream of the session.
+#'
+#' @param seed `numeric(1)`. Seed.
+#' @param env `environment`. Frame whose exit restores the state.
+#' @return `logical(1)`. `TRUE`, invisibly.
+#' @keywords internal
+local_seed <- function(seed, env = parent.frame()) {
+  stopifnot(is.numeric(seed), length(seed) == 1)
+  had_state <- exists(".Random.seed", envir = globalenv())
+  old_state <- if (had_state) get(".Random.seed", envir = globalenv())
+  restore <- function() {
+    if (had_state) {
+      assign(".Random.seed", old_state, envir = globalenv()) # nolint
+    } else if (exists(".Random.seed", envir = globalenv())) {
+      rm(".Random.seed", envir = globalenv())
+    }
+  }
+  # The call carries the function itself, so nothing is added to the
+  # calling frame.
+  do.call(on.exit, list(as.call(list(restore)), add = TRUE), envir = env)
+  set.seed(seed)
+  result <- TRUE
+  return(invisible(result))
+}
+
 #' Evaluate code with its own random stream
 #'
 #' Seeds the generator from the seed of the experiment and a stream

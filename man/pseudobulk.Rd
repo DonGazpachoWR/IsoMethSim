@@ -29,3 +29,9 @@ cells, after leaving out the donors with fewer than \code{min_cells}
 cells. Non-integer counts (e.g. Salmon estimates) are rounded after
 summing.
 }
+\examples{
+cells <- matrix(rpois(40, 3), nrow = 4,
+                dimnames = list(sprintf("t\%d", 1:4), sprintf("c\%d", 1:10)))
+donors <- pseudobulk(cells, rep(c("d1", "d2"), each = 5))
+SummarizedExperiment::assay(donors)
+}

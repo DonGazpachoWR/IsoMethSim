@@ -1,0 +1,149 @@
+---
+title: "Simulating count data with countsim"
+author: "Adrian Berenguer-Agustí (I2SysBio-CSIC)"
+date: "`r Sys.Date()`"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Simulating count data with countsim}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+# Overview
+
+countsim simulates count matrices, not reads, for benchmarking
+differential analyses. It has three parts:
+
+- **Semi-simulation** adds known signal to a real count matrix, or splits
+  a single population into two groups to build a null dataset.
+- **Parametric simulators** generate isoform usage in bulk experiments,
+  single cells nested in donors, and read-level DNA methylation.
+- **Fitting** estimates the simulator parameters from a real dataset, so
+  that a simulation resembles it.
+
+Every function returns a `SummarizedExperiment`. The truth is stored in
+`rowData`, the design in `colData`, and the seed and parameters in
+`metadata`.
+
+```{r load}
+library(countsim)
+library(SummarizedExperiment)
+```
+
+# Semi-simulation
+
+`semisim_swap()` follows the procedure of satuRn (Gilis et al. 2021). It
+draws `2N` samples of one population and filters lowly expressed
+transcripts. Then, in 15 % of the genes, it permutes the counts of some
+transcripts in the samples of group `b`. Gene totals do not change, so
+library sizes and gene expression stay those of the real data. With the
+same seed, the dataset is identical to satuRn's.
+
+```{r swap}
+set.seed(1)
+counts <- matrix(rnbinom(900 * 16, mu = 40, size = 8), nrow = 900,
+                 dimnames = list(sprintf("t%d", 1:900),
+                                 sprintf("s%d", 1:16)))
+tx2gene <- data.frame(isoform_id = rownames(counts),
+                      gene_id = sprintf("g%d", rep(1:300, each = 3)))
+swapped <- semisim_swap(counts, tx2gene, n_per_group = 5, seed = 1)
+table(rowData(swapped)$gene_modified)
+```
+
+`frac_genes = 0` gives a null dataset with the same filter. Two other
+semi-simulations cover other data types:
+
+- `semisim_shift()` converts reads to shift the methylation level of
+  binary units, so coverage does not change.
+- `semisim_thin()` thins counts binomially to create differential
+  expression (Gerard 2020).
+
+# Parametric simulators
+
+The simulators follow the simulator interface of MOSim. A
+`CountSimulation` holds the design and the seed, and
+`run_simulation()` calls the three steps in turn: `initializeData()`
+draws the truth, `simulateCounts()` draws the counts, and
+`postSimulation()` filters and builds the dataset.
+
+## Isoform usage
+
+`sim_iso_usage()` copies the genes of the tappAS tutorial. It gives 15 %
+of them differential transcript usage, either by swapping the two main
+isoforms or by shifting the odds of one isoform. It then draws
+gamma-Poisson counts. Options add unequal libraries, a usage variance
+that does not grow with depth, individual usage changes in null genes,
+and quantification ambiguity. The functional features of the tutorial
+are grouped into equivalence classes for feature-level tests.
+
+```{r usage}
+tx <- read.delim(system.file("extdata", "tutorial_tx.tsv.gz",
+                             package = "countsim"))
+names(tx)[1] <- "tx"
+tx <- tx[tx$gene %in% unique(tx$gene)[1:300], ]
+usage <- run_simulation(sim_iso_usage(tx, replicas = 1, ambiguity = TRUE),
+                        two_group_experiment(3, seed = 2))
+genes <- metadata(usage)$genes
+table(genes$dtu_type, genes$dtu)
+```
+
+## Single cells nested in donors
+
+`sim_pseudobulk()` gives every donor its own isoform proportions around
+those of its group, and every cell its own proportions around those of
+its donor. `pseudobulk()` then sums the cells by donor.
+
+```{r pseudobulk}
+cells <- run_simulation(sim_pseudobulk(tx, mean_cells = 40),
+                        two_group_experiment(3, seed = 3))
+donors <- pseudobulk(assay(cells), cells$donor,
+                     cell_data = data.frame(group = cells$group))
+colData(donors)
+```
+
+## Read-level methylation
+
+`sim_methyl_counts()` draws methylated reads over coverage for every CpG.
+The variance comes from one of four regimes: `bb` and `bbconst` are
+beta-binomial, `flat` has PCR duplicates without biological variation,
+and `mix` combines both. Coverage follows an RRBS-like, WGBS-like or
+long-read profile, and the CpGs can follow spatial layouts with clustered
+DMRs.
+
+```{r methylation}
+methylation <- run_simulation(
+  sim_methyl_counts(regime = "mix", profile = "lr", spatial = "region",
+                    n_units = 5000),
+  two_group_experiment(4, seed = 4)
+)
+c(cpgs = nrow(methylation), dmc = sum(rowData(methylation)$dmc))
+```
+
+# Fitting a simulator to real data
+
+`fit_methyl_reference()` estimates the coverage profile and the
+distribution of rho of a real dataset. `fit_usage_reference()` estimates
+the transcript means, library sizes and gene dispersions. Both fit the
+log-normal spread by simulated moments, so the noise of per-unit
+estimates does not inflate it.
+
+```{r fit}
+fit <- fit_methyl_reference(assay(methylation, "methylated"),
+                            assay(methylation, "coverage"))
+unlist(fit[c("log_rho_mean", "log_rho_sd")])
+like_it <- do.call(sim_methyl_counts, c(fit, list(n_units = 2000)))
+```
+
+# Export
+
+`write_benchmark()`, `write_usage_dataset()` and
+`write_methylation_dataset()` write the plain tables read by the tappAS 2
+benchmark scripts.
+
+```{r session}
+sessionInfo()
+```

@@ -49,3 +49,13 @@ otherwise every methylated read becomes unmethylated with probability
 is capped at 1). The biological variation between samples is that of
 the real data.
 }
+\examples{
+dataset <- run_simulation(sim_methyl_counts(n_units = 2000),
+                          two_group_experiment(3, seed = 1))
+shifted <- semisim_shift(
+  SummarizedExperiment::assay(dataset, "methylated"),
+  SummarizedExperiment::assay(dataset, "coverage"), n_per_group = 2,
+  seed = 1
+)
+sum(SummarizedExperiment::rowData(shifted)$differential)
+}

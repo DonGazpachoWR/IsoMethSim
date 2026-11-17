@@ -38,3 +38,13 @@ dataset is identical to satuRn's and to that of tappAS 2
 (wp18k_gtex_sets.R). \code{frac_genes = 0} gives a null dataset with the
 same filter.
 }
+\examples{
+set.seed(1)
+counts <- matrix(rnbinom(600 * 12, mu = 50, size = 10), nrow = 600,
+                 dimnames = list(sprintf("t\%d", 1:600),
+                                 sprintf("s\%d", 1:12)))
+tx2gene <- data.frame(isoform_id = rownames(counts),
+                      gene_id = sprintf("g\%d", rep(1:200, each = 3)))
+dataset <- semisim_swap(counts, tx2gene, n_per_group = 4, seed = 1)
+table(SummarizedExperiment::rowData(dataset)$tx_swapped)
+}

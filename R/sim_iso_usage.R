@@ -42,6 +42,8 @@ ZERO_TOL <- 1e-9
 #'   `NULL`), `het_gene_share`, `ambiguity` (`logical`), `amb_beta`,
 #'   `amb_inflation_median`, `amb_inflation_log_sd`, `n_boot`,
 #'   `min_mean` and `min_tx` (expression filter).
+#' @examples
+#' str(iso_usage_defaults())
 #' @export
 iso_usage_defaults <- function() {
   result <- list(
@@ -62,6 +64,9 @@ iso_usage_defaults <- function() {
 #'   and `mu` (mean count).
 #' @slot features `data.frame`. Reference feature incidence: `feature`,
 #'   `gene`, `cat` and `tx`.
+#' @return An object of class `SimIsoUsage`, made with [sim_iso_usage()].
+#' @examples
+#' methods::getClass("SimIsoUsage")
 #' @export
 setClass("SimIsoUsage", contains = "CountSimulator",
          slots = c(transcripts = "data.frame", features = "data.frame"))
@@ -79,6 +84,14 @@ setClass("SimIsoUsage", contains = "CountSimulator",
 #'   features when `transcripts` is also `NULL`, and none otherwise.
 #' @param ... Parameters that replace those of [iso_usage_defaults()].
 #' @return `SimIsoUsage`.
+#' @examples
+#' tx <- read.delim(system.file("extdata", "tutorial_tx.tsv.gz",
+#'                              package = "countsim"))
+#' names(tx)[1] <- "tx"
+#' tx <- tx[tx$gene %in% unique(tx$gene)[1:50], ]
+#' dataset <- run_simulation(sim_iso_usage(tx, replicas = 1),
+#'                           two_group_experiment(3, seed = 1))
+#' head(S4Vectors::metadata(dataset)$genes)
 #' @export
 sim_iso_usage <- function(transcripts = NULL, features = NULL, ...) {
   if (is.null(transcripts)) {
@@ -494,6 +507,30 @@ setMethod("simulateCounts", "SimIsoUsage", function(object, simulation) {
 #' @keywords internal
 build_classes <- function(kept, feats) {
   feats <- feats[feats$tx %in% kept$tx, ]
+  if (nrow(feats) == 0) {
+    result <- list(
+      features = data.frame(feature = character(), gene = character(),
+                            cat = character(), class = character(),
+                            flip = logical(), delta_u = numeric()),
+      classes = data.frame(class = character(), gene = character(),
+                           delta_u = numeric()),
+      class_inc = data.frame(class = character(), tx = character())
+    )
+  } else {
+    result <- feature_classes(kept, feats)
+  }
+  return(result)
+}
+
+#' Equivalence classes of a non-empty feature incidence
+#'
+#' @param kept `data.frame`. Kept transcripts with `tx`, `gene`, `p1`
+#'   and `p2`.
+#' @param feats `data.frame`. Feature incidence of the kept transcripts,
+#'   with at least one row.
+#' @return `list`. As [build_classes()].
+#' @keywords internal
+feature_classes <- function(kept, feats) {
   # Random 40-bit keys: sums over a few dozen isoforms stay exact in
   # double precision and collisions within a gene are negligible.
   hashes <- stats::setNames(floor(stats::runif(nrow(kept)) * 2^40) + 1,

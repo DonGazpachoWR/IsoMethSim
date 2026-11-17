@@ -20,3 +20,6 @@ two_group_experiment(n_per_group, seed, groups = c("A", "B"))
 \description{
 Define a two-group experiment
 }
+\examples{
+two_group_experiment(3, seed = 1)
+}

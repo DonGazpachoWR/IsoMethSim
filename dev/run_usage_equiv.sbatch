@@ -17,6 +17,8 @@ set -euo pipefail
 export PATH=/storage/apps/MINIFORGE3-24.11.2/bin:$PATH
 readonly B=/home/adrianbe/tappas_bench
 readonly W="${B}/wp19"
+# Global, so that the EXIT trap still sees it after main returns.
+sim_dir=""
 readonly PY="${B}/env/bin/python"
 readonly RSCRIPT="${B}/env_isa/bin/Rscript"
 readonly TASKS="${W}/scripts/usage_tasks.tsv"
@@ -25,7 +27,7 @@ main() {
   local row=$((SLURM_ARRAY_TASK_ID + 1))
   local name gen n disp amb seed
   IFS=$'\t' read -r name gen n disp amb seed < <(sed -n "${row}p" "${TASKS}")
-  local sim_dir="${W}/sims/${name}"
+  sim_dir="${W}/sims/${name}"
   local out="${W}/out/usage/${name}"
   trap 'rm -rf "${sim_dir}"' EXIT
   mkdir -p "${out}"

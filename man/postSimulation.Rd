@@ -18,3 +18,11 @@ the design in \code{colData} and the remaining truth in \code{metadata}.
 \description{
 Filter the simulated units and build the dataset
 }
+\examples{
+simulator <- sim_methyl_counts(n_units = 500)
+simulation <- two_group_experiment(2, seed = 1)
+set.seed(1)
+simulator <- initializeData(simulator, simulation)
+simulator <- simulateCounts(simulator, simulation)
+postSimulation(simulator, simulation)
+}

@@ -4,3 +4,4 @@
 ^\.github$
 ^dev$
 ^\.lintr$
+^\.ruff_cache$

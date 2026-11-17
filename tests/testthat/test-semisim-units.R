@@ -97,3 +97,16 @@ test_that("pseudobulk accepts sparse matrices", {
   expect_equal(SummarizedExperiment::assay(sparse, "counts"),
                SummarizedExperiment::assay(dense, "counts"))
 })
+
+test_that("seeded functions leave the session generator untouched", {
+  set.seed(123)
+  before <- .Random.seed
+  run_simulation(sim_methyl_counts(n_units = 300),
+                 two_group_experiment(2, seed = 1))
+  counts <- matrix(rpois(200, 20), nrow = 20,
+                   dimnames = list(sprintf("g%d", 1:20),
+                                   sprintf("s%d", 1:10)))
+  set.seed(123)
+  semisim_thin(counts, n_per_group = 3, seed = 5)
+  expect_identical(.Random.seed, before)
+})

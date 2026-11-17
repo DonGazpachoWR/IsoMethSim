@@ -4,6 +4,10 @@
 \name{CountSimulator-class}
 \alias{CountSimulator-class}
 \title{Virtual parent of the count simulators}
+\value{
+A virtual class; see \linkS4class{SimIsoUsage},
+\linkS4class{SimPseudobulk} and \linkS4class{SimMethylCounts}.
+}
 \description{
 Every simulator stores its parameters, the truth drawn by
 \code{\link[=initializeData]{initializeData()}} and the counts drawn by \code{\link[=simulateCounts]{simulateCounts()}}.
@@ -20,3 +24,6 @@ Every simulator stores its parameters, the truth drawn by
 \item{\code{sim_data}}{\code{list}. Simulated assays drawn by simulateCounts.}
 }}
 
+\examples{
+methods::getClass("CountSimulator")
+}

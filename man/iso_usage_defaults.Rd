@@ -24,3 +24,6 @@ library sizes and of the per-sample gene scale), \code{lib_range}
 \description{
 The values of wp08_sim.py 1.3.
 }
+\examples{
+str(iso_usage_defaults())
+}
