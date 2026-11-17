@@ -11,7 +11,9 @@
 #   wp18pp_sim.py (2 generators x donors 3 and 8 x conditions 2 and 3
 #   x seeds 1 to 20; rho 0.015, 10 000 classes, no signal), evaluated
 #   with bb_fit.py 1.2 of wp18pp.
-# Version: 1.0
+# Usage: sbatch run_paired_equiv.sbatch [FIRST_SEED]
+#   FIRST_SEED (default 1) shifts the 20 seeds, for extra replicates.
+# Version: 1.1
 # Author: Adrian Berenguer-Agustí (I2SysBio-CSIC)
 # Date: 2026-11-17
 set -euo pipefail
@@ -23,6 +25,7 @@ readonly UNITS=10000
 r_dir=""
 
 main() {
+  local first_seed="${1:-1}"
   local i=$((SLURM_ARRAY_TASK_ID - 1))
   local gens=(py r)
   local donor_sizes=(3 8)
@@ -30,7 +33,7 @@ main() {
   local gen="${gens[$((i / 80))]}"
   local donors="${donor_sizes[$(((i / 40) % 2))]}"
   local types="${type_sizes[$(((i / 20) % 2))]}"
-  local seed=$((i % 20 + 1))
+  local seed=$((i % 20 + first_seed))
   local name="${gen}_k${donors}_t${types}_s${seed}"
   r_dir="${W}/sims/pair_${name}"
   local out="${W}/out/paired/${name}"
