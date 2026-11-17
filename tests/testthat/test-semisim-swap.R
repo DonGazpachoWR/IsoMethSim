@@ -12,8 +12,8 @@ legacy <- readRDS(test_path("fixtures", "legacy_swap.rds"))
 test_that("the internal builder is identical to the original", {
   for (case in legacy$cases) {
     rebuilt <- IsoMethSim:::swap_benchmark(legacy$input$counts,
-                                         legacy$input$tx_info, case$size,
-                                         case$seed, frac_genes = 0.15)
+                                           legacy$input$tx_info, case$size,
+                                           case$seed, frac_genes = 0.15)
     expect_identical(rebuilt, case$dataset)
   }
 })
