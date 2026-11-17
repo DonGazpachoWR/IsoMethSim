@@ -1,0 +1,44 @@
+# countsim
+
+Count-level simulation and semi-simulation of sequencing experiments for
+benchmarking differential analyses. **Work in progress, not usable yet.**
+
+## Scope
+
+countsim generates count matrices and their ground truth, not reads. It
+complements read simulators such as SQANTI-SIM, which target transcript
+discovery, and regulatory-network simulators such as MOSim, which work at
+the gene or region level.
+
+All data types share one model: a set of binary units, `y` successes out of
+`m` per sample, built from
+
+- a **depth model** (unit level, library factor, local noise, PCR duplicates),
+- a **biological variation model** (beta or Dirichlet with an intra-class
+  correlation that is constant, log-normal or fitted to real data),
+- an **experimental design** (two groups, time course, paired or blocked,
+  cells nested in donors),
+- a **signal** (isoform swaps, proportion shifts, individual-level
+  heterogeneity) recorded as truth.
+
+Planned simulators:
+
+| Simulator | Units | Origin |
+|---|---|---|
+| Isoform usage (bulk) | isoform and feature classes within genes | tappAS 2 WP08 |
+| Pseudobulk | cells nested in donors, summed per donor | tappAS 2 WP12 |
+| Read-level methylation | CpGs, methylated reads over coverage | tappAS 2 WP18p |
+
+The semi-simulation module adds known signal to a real count matrix
+(transcript swapping as in satuRn, proportion shifts, binomial thinning) or
+builds null datasets by random splits of a homogeneous population.
+
+## Relation to MOSim
+
+The simulator classes follow the `MOSimulator` interface of
+[MOSim](https://github.com/ConesaLab/MOSim) so that they can later be
+proposed to it as new omic types.
+
+## License
+
+GPL-3.

@@ -1,0 +1,32 @@
+Package: countsim
+Title: Count-Level Simulation and Semi-Simulation of Sequencing Experiments
+Version: 0.0.0.9000
+Authors@R:
+    person("Adrian", "Berenguer-Agustí",
+           email = "adrian9420agusti@gmail.com", role = c("aut", "cre"),
+           comment = "I2SysBio-CSIC")
+Description: Simulates count matrices, not reads, for benchmarking
+    differential analyses: isoform and feature usage in bulk and pseudobulk
+    designs (cells nested in donors) and read-level DNA methylation
+    (methylated reads over coverage). All data types share one model of
+    binary units with a depth model, a biological variation model and an
+    experimental design (two groups, time course, paired or blocked),
+    and every simulation returns its ground truth. A semi-simulation
+    module adds known signal to real count matrices (transcript swapping,
+    proportion shifts, binomial thinning) or builds null datasets by
+    random splits of a homogeneous population. The classes follow the
+    simulator interface of MOSim so that they can later be contributed to
+    it.
+License: GPL-3
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Depends:
+    R (>= 4.2.0)
+Imports:
+    methods,
+    stats
+Suggests:
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+URL: https://github.com/DonGazpachoWR/countsim
+BugReports: https://github.com/DonGazpachoWR/countsim/issues
