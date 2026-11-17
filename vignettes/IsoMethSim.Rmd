@@ -172,8 +172,8 @@ the gene), and their sizes are stored in the `CountSimulation`:
 course <- run_simulation(sim_methyl_counts(n_units = 3000),
                          time_course_experiment(c(0, 2, 6, 12), 3,
                                                 seed = 6))
-head(rowData(course)[rowData(course)$dmc, c("mu_a", "mu_b", "slope",
-                                             "curve")])
+changed <- rowData(course)$dmc
+head(rowData(course)[changed, c("mu_a", "mu_b", "slope", "curve")])
 blocks <- run_simulation(sim_iso_usage(tx, replicas = 1),
                          block_experiment(2, 3, seed = 6,
                                           depth_log_sd = 0.3))

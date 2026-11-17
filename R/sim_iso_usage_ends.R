@@ -29,6 +29,8 @@ END_METRIC_COLUMNS <- c("isoform", "structural_category", "exons",
                         "perc_A_downstream_TTS", "within_polyA_site",
                         "dist_to_polyA_site", "polyA_motif_found")
 END_TRUE_VALUES <- c("TRUE", "T", "1", "YES")
+# Spellings of a missing number in its numeric columns.
+END_MISSING_VALUES <- c("", "NA", "NaN", "nan")
 # Columns of a pool of end metrics.
 END_POOL_COLUMNS <- c("perc_a", "within_site", "site_distance", "motif")
 
@@ -70,7 +72,10 @@ sqanti_end_pools <- function(classification) {
     stop("Repeated isoforms in ", classification, ".")
   }
   as_flag <- function(values) toupper(trimws(values)) %in% END_TRUE_VALUES
-  as_number <- function(values) suppressWarnings(as.numeric(values))
+  # Missing numbers are written as NA (or left empty).
+  as_number <- function(values) {
+    as.numeric(ifelse(values %in% END_MISSING_VALUES, NA, values))
+  }
   metrics <- data.frame(
     perc_a = as_number(table$perc_A_downstream_TTS),
     within_site = as_flag(table$within_polyA_site),
