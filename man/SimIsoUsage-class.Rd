@@ -17,7 +17,8 @@
 \arguments{
 \item{object}{\code{SimIsoUsage}.}
 
-\item{simulation}{\code{CountSimulation}. Two groups, A first.}
+\item{simulation}{\code{CountSimulation}. Any design; the groups,
+conditions or time points are taken in order of appearance.}
 }
 \value{
 An object of class \code{SimIsoUsage}, made with \code{\link[=sim_iso_usage]{sim_iso_usage()}}.

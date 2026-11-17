@@ -17,7 +17,8 @@
 \arguments{
 \item{object}{\code{SimMethylCounts}.}
 
-\item{simulation}{\code{CountSimulation}. Two groups, A first.}
+\item{simulation}{\code{CountSimulation}. Any design; with two groups or
+blocks, the second group is the changed one.}
 }
 \value{
 An object of class \code{SimMethylCounts}, made with
@@ -29,7 +30,7 @@ Simulator of read-level methylation counts
 \section{Methods (by generic)}{
 \itemize{
 \item \code{initializeData(SimMethylCounts)}: Draw the layout, the levels of both
-groups and rho.
+groups and rho, and the design effects.
 
 \item \code{simulateCounts(SimMethylCounts)}: Draw the expected coverage, the
 biological variation, call errors and PCR duplicates, and the reads.

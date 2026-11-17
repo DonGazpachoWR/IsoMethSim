@@ -7,8 +7,13 @@
 #   rho, PCR duplicates without biological variation, or both), with an
 #   RRBS-like, WGBS-like or long-read coverage profile and optional
 #   spatial layouts (clusters, DMRs, soft DMRs, dense and sparse
-#   stretches).
-# Version: 0.1.0
+#   stretches). The 'classes' profile reproduces the generic
+#   beta-binomial classes of wp18pp_sim.py (uniform levels, log-uniform
+#   depth, rounded totals). Besides two groups, it simulates paired
+#   experiments (donor effects on the logit), time courses (linear and
+#   quadratic logit trends) and experiments in blocks (block effects on
+#   the logit and depth factors).
+# Version: 0.2.0
 # Author: Adrian Berenguer-Agustí (I2SysBio-CSIC)
 # Date: 2026-11-17
 
@@ -30,12 +35,21 @@ METH_DUP_RANGE <- c(0.25, 1.0)
 # Coverage profiles: median and log-sd of the CpG level, range of the
 # log-uniform library factor, CV of the local gamma noise and, for long
 # reads, the range of the per-sample error of the call of every read.
+# The classes profile of wp18pp_sim.py has instead a log-uniform depth
+# per unit, log-normal factors per sample and per unit and sample,
+# rounded totals and uniform levels.
 METH_PROFILES <- list(
   rrbs = list(median = 25, log_sd = 0.9, lib = c(0.5, 2.0), cv = 0.3),
   wgbs = list(median = 15, log_sd = 0.35, lib = c(0.7, 1.4), cv = 0.15),
   lr = list(median = 20, log_sd = 0.3, lib = c(0.5, 2.0), cv = 0.2,
-            error = c(0.03, 0.07))
+            error = c(0.03, 0.07)),
+  classes = list(depth_range = c(20, 500), sample_log_sd = 0.5,
+                 noise_log_sd = 0.6, levels = c(0.05, 0.95))
 )
+# Random stream of the effects of the designs other than two groups
+# (see with_stream); the rest of the simulator uses the stream of the
+# experiment.
+METH_STREAM_DESIGN <- 8
 # Spatial layout: mean CpGs per dense cluster and per sparse stretch
 # (geometric), mean bp between their CpGs (geometric) and range of the
 # gap between clusters (uniform).
@@ -58,9 +72,13 @@ METH_SOFT_JITTER <- c(0.5, 1.5)
 #' Default parameters of SimMethylCounts
 #'
 #' @return `list`. `regime` (`"bb"`, `"bbconst"`, `"flat"` or `"mix"`),
-#'   `profile` (`"rrbs"`, `"wgbs"`, `"lr"` or a list with `median`,
-#'   `log_sd`, `lib`, `cv` and optionally `error`, as from
-#'   [fit_methyl_reference()]), `log_rho_mean` and `log_rho_sd`
+#'   `profile` (`"rrbs"`, `"wgbs"`, `"lr"`, `"classes"` or a list with
+#'   `median`, `log_sd`, `lib`, `cv` and optionally `error`, as from
+#'   [fit_methyl_reference()]; or with `depth_range`, `sample_log_sd`
+#'   and `noise_log_sd` as `"classes"`; any profile may add `levels`, a
+#'   range of uniform levels that replaces the bimodal mixture. The
+#'   classes profile, with `log_rho_sd = 0`, is the generator of
+#'   wp18pp_sim.py), `log_rho_mean` and `log_rho_sd`
 #'   (log-normal rho of the bb and mix regimes), `spatial` (`"none"`,
 #'   `"region"`, `"dmr"`, `"soft"` or `"mixed"`), `n_units` (CpGs
 #'   before the filter), `dmc_share` (share of differentially
@@ -109,8 +127,12 @@ sim_methyl_counts <- function(...) {
     }
     params$profile <- METH_PROFILES[[params$profile]]
   }
-  if (!all(c("median", "log_sd", "lib", "cv") %in% names(params$profile))) {
-    stop("A custom profile needs median, log_sd, lib and cv.")
+  fields <- names(params$profile)
+  coverage <- all(c("median", "log_sd", "lib", "cv") %in% fields) ||
+    all(c("depth_range", "sample_log_sd", "noise_log_sd") %in% fields)
+  if (!coverage) {
+    stop("A custom profile needs median, log_sd, lib and cv, or ",
+         "depth_range, sample_log_sd and noise_log_sd.")
   }
   valid <- params$regime %in% c("bb", "bbconst", "flat", "mix") &&
     params$spatial %in% c("none", "region", "dmr", "soft", "mixed")
@@ -140,10 +162,15 @@ rgeom_trials <- function(n, mean) {
 #' @return `list`. `mu_a`, `mu_b` and `dmc`.
 #' @keywords internal
 independent_levels <- function(n_units, params) {
-  component <- sample.int(3, n_units, replace = TRUE,
-                          prob = METH_LEVEL_WEIGHTS)
-  mu_a <- stats::rbeta(n_units, METH_SHAPE_A[component],
-                       METH_SHAPE_B[component])
+  uniform <- params$profile$levels
+  if (is.null(uniform)) {
+    component <- sample.int(3, n_units, replace = TRUE,
+                            prob = METH_LEVEL_WEIGHTS)
+    mu_a <- stats::rbeta(n_units, METH_SHAPE_A[component],
+                         METH_SHAPE_B[component])
+  } else {
+    mu_a <- stats::runif(n_units, uniform[1], uniform[2])
+  }
   dmc <- stats::runif(n_units) < params$dmc_share
   delta <- stats::runif(n_units, params$delta_range[1],
                         params$delta_range[2])
@@ -210,10 +237,15 @@ spatial_layout <- function(n_units, mixed) {
 spatial_levels <- function(cluster, params, soft) {
   n_units <- length(cluster)
   n_clusters <- cluster[n_units] + 1
-  component <- sample.int(3, n_clusters, replace = TRUE,
-                          prob = METH_LEVEL_WEIGHTS)
-  centre <- stats::rbeta(n_clusters, METH_SHAPE_A[component],
-                         METH_SHAPE_B[component])[cluster + 1]
+  uniform <- params$profile$levels
+  if (is.null(uniform)) {
+    component <- sample.int(3, n_clusters, replace = TRUE,
+                            prob = METH_LEVEL_WEIGHTS)
+    centre <- stats::rbeta(n_clusters, METH_SHAPE_A[component],
+                           METH_SHAPE_B[component])[cluster + 1]
+  } else {
+    centre <- stats::runif(n_clusters, uniform[1], uniform[2])[cluster + 1]
+  }
   mu_a <- pmin(pmax(stats::rbeta(n_units,
                                  METH_LEVEL_CONCENTRATION * centre,
                                  METH_LEVEL_CONCENTRATION * (1 - centre)),
@@ -282,10 +314,82 @@ methyl_rho <- function(params, n_units, cluster = NULL) {
   return(result)
 }
 
+#' Level of every CpG in every sample under a design
+#'
+#' Paired and block designs add to the logit of the level of the group
+#' or condition a normal effect per CpG and donor or block; blocks also
+#' get a log-normal depth factor. A time course gives the changed CpGs
+#' the logit trend b1 s + b2 s^2 around the level of the reference
+#' (s = 0), with b1 towards the centre and b2 of random sign. The
+#' levels are kept within the bounds of the levels of group B, which
+#' also keeps the Gaussian copula of the spatial layouts accurate.
+#'
+#' @param levels `list`. `mu_a`, `mu_b` and `dmc`, from the levels
+#'   functions.
+#' @param simulation `CountSimulation`. Not of two groups.
+#' @return `list`. `levels` (with, in a time course, `mu_a` and `mu_b`
+#'   at the first and last times and `slope` and `curve`), `level`
+#'   (`matrix`, CpGs x samples), `effect` (`matrix` or `NULL`) and
+#'   `depth` (factor of every sample).
+#' @keywords internal
+design_levels <- function(levels, simulation) {
+  stopifnot(is.list(levels), simulation@type != "two_group")
+  design <- simulation@design
+  effects <- simulation@effects
+  n_units <- length(levels$mu_a)
+  n_samples <- nrow(design)
+  effect <- NULL
+  depth <- rep(1, n_samples)
+  if (simulation@type == "time_course") {
+    dmc <- levels$dmc
+    n_dmc <- sum(dmc)
+    slope <- numeric(n_units)
+    curve <- numeric(n_units)
+    slope[dmc] <- stats::runif(n_dmc, effects$slope[1], effects$slope[2]) *
+      ifelse(levels$mu_a[dmc] < 0.5, 1, -1)
+    curve[dmc] <- stats::runif(n_dmc, effects$curve[1], effects$curve[2]) *
+      sample(c(-1, 1), n_dmc, replace = TRUE)
+    logit <- stats::qlogis(levels$mu_a)
+    at_time <- function(time) {
+      trend <- stats::plogis(logit + slope * time + curve * time^2)
+      ifelse(dmc, pmin(pmax(trend, METH_LEVEL_CLIP[1]), METH_LEVEL_CLIP[2]),
+             levels$mu_a)
+    }
+    level <- matrix(vapply(design$scaled_time, at_time, numeric(n_units)),
+                    nrow = n_units)
+    levels$mu_b <- at_time(1)
+    levels$mu_a <- at_time(-1)
+    levels$slope <- slope
+    levels$curve <- curve
+  } else {
+    changed <- matrix(changed_weight(simulation) > 0, nrow = n_units,
+                      ncol = n_samples, byrow = TRUE)
+    base <- ifelse(changed, levels$mu_b, levels$mu_a)
+    paired <- simulation@type == "paired"
+    unit <- if (paired) design$donor else design$block
+    sd <- if (paired) effects$donor_sd else effects$block_sd
+    unit_names <- unique(unit)
+    index <- match(unit, unit_names)
+    effect <- matrix(stats::rnorm(n_units * length(unit_names), 0, sd),
+                     nrow = n_units, dimnames = list(NULL, unit_names))
+    level <- stats::plogis(stats::qlogis(base) +
+                             effect[, index, drop = FALSE])
+    level[] <- pmin(pmax(level, METH_LEVEL_CLIP[1]), METH_LEVEL_CLIP[2])
+    if (!paired) {
+      depth <- exp(stats::rnorm(length(unit_names), 0,
+                                effects$depth_log_sd))[index]
+    }
+  }
+  result <- list(levels = levels, level = level, effect = effect,
+                 depth = depth)
+  return(result)
+}
+
 #' @describeIn SimMethylCounts Draw the layout, the levels of both
-#'   groups and rho.
+#'   groups and rho, and the design effects.
 #' @param object `SimMethylCounts`.
-#' @param simulation `CountSimulation`. Two groups, A first.
+#' @param simulation `CountSimulation`. Any design; with two groups or
+#'   blocks, the second group is the changed one.
 #' @export
 setMethod("initializeData", "SimMethylCounts", function(object, simulation) {
   params <- object@params
@@ -305,8 +409,16 @@ setMethod("initializeData", "SimMethylCounts", function(object, simulation) {
     cluster <- if (shared_rho) layout$cluster else NULL
     rho <- methyl_rho(params, n_units, cluster)
   }
+  design <- NULL
+  if (simulation@type != "two_group") {
+    design <- with_stream(simulation@seed, METH_STREAM_DESIGN,
+                          design_levels(levels, simulation))
+    levels <- design$levels
+  }
   object@truth <- c(levels, list(rho = rho, position = position,
-                                 cluster = cluster))
+                                 cluster = cluster, level = design$level,
+                                 effect = design$effect,
+                                 depth = design$depth))
   result <- object
   return(result)
 })
@@ -325,13 +437,29 @@ setMethod("simulateCounts", "SimMethylCounts", function(object, simulation) {
   per_sample <- function(values) {
     matrix(values, nrow = n_units, ncol = n_samples, byrow = TRUE)
   }
-  mu <- ifelse(per_sample(in_b), truth$mu_b, truth$mu_a)
-  level <- profile$median * exp(stats::rnorm(n_units, 0, profile$log_sd))
-  library <- exp(stats::runif(n_samples, log(profile$lib[1]),
-                              log(profile$lib[2])))
-  shape <- 1 / profile$cv^2
-  noise <- matrix(stats::rgamma(n_units * n_samples, shape, rate = shape),
-                  nrow = n_units)
+  mu <- truth$level
+  if (is.null(mu)) {
+    mu <- ifelse(per_sample(in_b), truth$mu_b, truth$mu_a)
+  }
+  rounded <- !is.null(profile$depth_range)
+  if (rounded) {
+    level <- exp(stats::runif(n_units, log(profile$depth_range[1]),
+                              log(profile$depth_range[2])))
+    library <- exp(stats::rnorm(n_samples, 0, profile$sample_log_sd))
+    noise <- matrix(exp(stats::rnorm(n_units * n_samples, 0,
+                                     profile$noise_log_sd)),
+                    nrow = n_units)
+  } else {
+    level <- profile$median * exp(stats::rnorm(n_units, 0, profile$log_sd))
+    library <- exp(stats::runif(n_samples, log(profile$lib[1]),
+                                log(profile$lib[2])))
+    shape <- 1 / profile$cv^2
+    noise <- matrix(stats::rgamma(n_units * n_samples, shape,
+                                  rate = shape), nrow = n_units)
+  }
+  if (!is.null(truth$depth)) {
+    library <- library * truth$depth
+  }
   depth <- level * noise * per_sample(library)
   call_error <- NULL
   if (!is.null(profile$error)) {
@@ -373,6 +501,10 @@ setMethod("simulateCounts", "SimMethylCounts", function(object, simulation) {
     y <- methylated + stats::rpois(length(depth), lambda * methylated)
     m <- y + unmethylated + stats::rpois(length(depth),
                                          lambda * unmethylated)
+  } else if (rounded) {
+    # The classes profile of wp18pp_sim.py rounds the expected depth.
+    m <- pmax(round(depth), 1)
+    y <- stats::rbinom(length(depth), m, prob)
   } else {
     m <- stats::rpois(length(depth), depth)
     y <- stats::rbinom(length(depth), m, prob)
@@ -404,13 +536,21 @@ setMethod("postSimulation", "SimMethylCounts", function(object, simulation) {
                          mu_b = truth$mu_b[kept], rho = truth$rho[kept],
                          dmr = truth$dmr[kept], position = position,
                          cluster = cluster, row.names = ids[kept])
+  if (simulation@type == "time_course") {
+    row_data$slope <- truth$slope[kept]
+    row_data$curve <- truth$curve[kept]
+  }
+  metadata <- list(method = object@name, seed = simulation@seed,
+                   params = object@params, dup = object@sim_data$dup,
+                   call_error = object@sim_data$call_error)
+  if (simulation@type != "two_group") {
+    metadata$design <- design_metadata(simulation, truth$effect, kept,
+                                       truth$depth, ids)
+  }
   result <- build_dataset(
     assays = list(methylated = y[kept, , drop = FALSE],
                   coverage = m[kept, , drop = FALSE]),
-    row_data = row_data, design = simulation@design,
-    metadata = list(method = object@name, seed = simulation@seed,
-                    params = object@params, dup = object@sim_data$dup,
-                    call_error = object@sim_data$call_error)
+    row_data = row_data, design = simulation@design, metadata = metadata
   )
   return(result)
 })

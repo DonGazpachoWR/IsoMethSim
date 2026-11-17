@@ -104,6 +104,9 @@ dirichlet_by_gene <- function(alpha, code, n_genes) {
 #' @param simulation `CountSimulation`. Two groups of donors, A first.
 #' @export
 setMethod("initializeData", "SimPseudobulk", function(object, simulation) {
+  if (simulation@type != "two_group") {
+    stop("SimPseudobulk simulates two-group experiments only.")
+  }
   params <- object@params
   # The truth uses the DTU draw of the isoform usage simulator; its
   # expression changes are not used, as in the WP12 calibration.

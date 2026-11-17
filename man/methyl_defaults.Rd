@@ -8,9 +8,13 @@ methyl_defaults()
 }
 \value{
 \code{list}. \code{regime} (\code{"bb"}, \code{"bbconst"}, \code{"flat"} or \code{"mix"}),
-\code{profile} (\code{"rrbs"}, \code{"wgbs"}, \code{"lr"} or a list with \code{median},
-\code{log_sd}, \code{lib}, \code{cv} and optionally \code{error}, as from
-\code{\link[=fit_methyl_reference]{fit_methyl_reference()}}), \code{log_rho_mean} and \code{log_rho_sd}
+\code{profile} (\code{"rrbs"}, \code{"wgbs"}, \code{"lr"}, \code{"classes"} or a list with
+\code{median}, \code{log_sd}, \code{lib}, \code{cv} and optionally \code{error}, as from
+\code{\link[=fit_methyl_reference]{fit_methyl_reference()}}; or with \code{depth_range}, \code{sample_log_sd}
+and \code{noise_log_sd} as \code{"classes"}; any profile may add \code{levels}, a
+range of uniform levels that replaces the bimodal mixture. The
+classes profile, with \code{log_rho_sd = 0}, is the generator of
+wp18pp_sim.py), \code{log_rho_mean} and \code{log_rho_sd}
 (log-normal rho of the bb and mix regimes), \code{spatial} (\code{"none"},
 \code{"region"}, \code{"dmr"}, \code{"soft"} or \code{"mixed"}), \code{n_units} (CpGs
 before the filter), \code{dmc_share} (share of differentially

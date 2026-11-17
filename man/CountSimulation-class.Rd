@@ -6,7 +6,8 @@
 \title{Settings of one simulated experiment}
 \value{
 An object of class \code{CountSimulation}, made with
-\code{\link[=two_group_experiment]{two_group_experiment()}}.
+\code{\link[=two_group_experiment]{two_group_experiment()}}, \code{\link[=paired_experiment]{paired_experiment()}},
+\code{\link[=time_course_experiment]{time_course_experiment()}} or \code{\link[=block_experiment]{block_experiment()}}.
 }
 \description{
 Holds the experimental design and the seed shared by the simulators,
@@ -16,9 +17,16 @@ as the \code{MOSimulation} object of MOSim.
 
 \describe{
 \item{\code{design}}{\code{data.frame}. One row per sample: \code{sample_id}, \code{group}
-and, when it applies, \code{donor}.}
+(group, condition or time point) and, depending on the type,
+\code{donor}, \code{block}, \code{time} and \code{scaled_time}.}
 
 \item{\code{seed}}{\code{numeric}. Seed of the experiment.}
+
+\item{\code{type}}{\code{character}. \code{"two_group"}, \code{"paired"}, \code{"time_course"} or
+\code{"blocks"}.}
+
+\item{\code{effects}}{\code{list}. Sizes of the design effects on the logit scale
+(empty for two groups).}
 }}
 
 \examples{

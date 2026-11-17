@@ -8,13 +8,18 @@
 #   libraries, a usage variance that does not grow with depth ('flat' or
 #   'mix'), individual usage changes in null genes (as an isoform eQTL)
 #   and quantification ambiguity with catchSalmon overdispersion.
-# Version: 0.1.0
+#   Besides two groups, it simulates paired experiments (donor effects
+#   on the log proportions), time courses (linear and quadratic trend
+#   of the logit of one isoform per gene) and experiments in blocks
+#   (block effects and depth factors).
+# Version: 0.2.0
 # Author: Adrian Berenguer-Agustí (I2SysBio-CSIC)
 # Date: 2026-11-17
 
 # Random streams of the components (see with_stream). Truth, dispersion,
 # library factor, mixed genes, heterogeneity, ambiguity and class keys
-# have their own streams, as the generators of wp08_sim.py.
+# have their own streams, as the generators of wp08_sim.py; the effects
+# of the designs other than two groups have the eighth.
 STREAM_TRUTH <- 1
 STREAM_PHI <- 2
 STREAM_LIB <- 3
@@ -22,6 +27,9 @@ STREAM_MIX <- 4
 STREAM_HET <- 5
 STREAM_AMB <- 6
 STREAM_CLASSES <- 7
+STREAM_DESIGN <- 8
+# Range of the proportion of an isoform whose odds may change.
+ELIGIBLE_PROP <- c(0.05, 0.95)
 # Tolerance below which a change in proportion is treated as zero.
 ZERO_TOL <- 1e-9
 
@@ -270,15 +278,17 @@ assign_dtu <- function(tx, params) {
 #'
 #' A share `het_gene_share` of the null genes with an eligible isoform
 #' is affected; each sample carries the change of an affected gene with
-#' probability `hetero`, in both groups alike, so the genes stay null.
+#' probability `hetero`, in all groups alike, so the genes stay null.
 #'
 #' @param tx `data.frame`. From assign_dtu.
-#' @param n `numeric(1)`. Samples per group.
+#' @param base `matrix` (numeric). Proportions of every sample without
+#'   heterogeneity, transcripts x samples.
 #' @param params `list`. Simulator parameters.
-#' @return `list`. `props` (`matrix`, transcripts x 2n, group A first)
-#'   and `affected` (`logical`, per transcript).
+#' @return `list`. `props` (`matrix`, transcripts x samples) and
+#'   `affected` (`logical`, per transcript).
 #' @keywords internal
-assign_heterogeneity <- function(tx, n, params) {
+assign_heterogeneity <- function(tx, base, params) {
+  stopifnot(is.matrix(base), nrow(base) == nrow(tx))
   genes <- unique(tx$gene)
   n_genes <- length(genes)
   code <- match(tx$gene, genes)
@@ -291,24 +301,111 @@ assign_heterogeneity <- function(tx, n, params) {
   fold <- exp(stats::runif(n_genes, log(2), log(4)) *
                 sample(c(-1, 1), n_genes, replace = TRUE))[code]
   alt <- shift_odds(prop, code, target, fold, n_genes)
-  carriers <- matrix(stats::runif(n_genes * 2 * n) < params$hetero,
+  carriers <- matrix(stats::runif(n_genes * ncol(base)) < params$hetero,
                      nrow = n_genes) & affected
-  base <- cbind(matrix(prop, nrow = length(prop), ncol = n),
-                matrix(tx$prop2, nrow = length(prop), ncol = n))
   props <- ifelse(carriers[code, , drop = FALSE], alt, base)
   result <- list(props = props, affected = affected[code])
+  return(result)
+}
+
+#' Draw the time trends of the changing genes of a time course
+#'
+#' The genes chosen for DTU by assign_dtu change over time instead:
+#' one isoform per gene (proportion between 0.05 and 0.95) has logit
+#' logit p + b1 s + b2 s^2 relative to the rest of its gene, at the
+#' scaled time s, and the other isoforms are rescaled; the proportion
+#' at s = 0 is that of the reference.
+#'
+#' @param tx `data.frame`. From assign_dtu.
+#' @param simulation `CountSimulation`. A time course.
+#' @return `list`. `tx` with `prop` and `prop2` at the first and last
+#'   time, `slope` and `curve` (b1 and b2, 0 for the other isoforms) and
+#'   `dtu_type` `"time"` for the changing genes, and `props`
+#'   (`matrix`, transcripts x samples).
+#' @keywords internal
+time_course_props <- function(tx, simulation) {
+  stopifnot(is.data.frame(tx), simulation@type == "time_course")
+  genes <- unique(tx$gene)
+  n_genes <- length(genes)
+  code <- match(tx$gene, genes)
+  effects <- simulation@effects
+  changing <- tx$dtu_type != "none"
+  target <- pick_one_per_gene(changing & tx$prop >= ELIGIBLE_PROP[1] &
+                                tx$prop <= ELIGIBLE_PROP[2], code)
+  n_target <- sum(target)
+  slope <- numeric(nrow(tx))
+  curve <- numeric(nrow(tx))
+  slope[target] <- stats::runif(n_target, effects$slope[1],
+                                effects$slope[2]) *
+    sample(c(-1, 1), n_target, replace = TRUE)
+  curve[target] <- stats::runif(n_target, effects$curve[1],
+                                effects$curve[2]) *
+    sample(c(-1, 1), n_target, replace = TRUE)
+  at_time <- function(time) {
+    shift_odds(tx$prop, code, target, exp(slope * time + curve * time^2),
+               n_genes)
+  }
+  props <- vapply(simulation@design$scaled_time, at_time,
+                  numeric(nrow(tx)))
+  tx$prop2 <- at_time(1)
+  tx$prop <- at_time(-1)
+  tx$dtu_type[changing] <- "time"
+  tx$slope <- slope
+  tx$curve <- curve
+  result <- list(tx = tx, props = matrix(props, nrow = nrow(tx)))
+  return(result)
+}
+
+#' Add the donor or block effects of a design to the proportions
+#'
+#' Every transcript gets a normal effect per donor (paired) or block on
+#' its log proportion, shared by the samples of the donor or block, and
+#' the proportions of every gene are rescaled to sum to 1 (logistic
+#' normal). The logit of a minor isoform thus moves by about the
+#' standard deviation of the effect. Blocks also get a log-normal depth
+#' factor.
+#'
+#' @param props `matrix` (numeric). Proportions, transcripts x samples.
+#' @param code `integer`. Gene of every transcript.
+#' @param simulation `CountSimulation`. Paired or in blocks.
+#' @return `list`. `props` (`matrix`), `effect` (`matrix`, transcripts x
+#'   donors or blocks) and `depth` (`numeric`, factor of every sample).
+#' @keywords internal
+unit_effects <- function(props, code, simulation) {
+  stopifnot(is.matrix(props), simulation@type %in% c("paired", "blocks"))
+  design <- simulation@design
+  paired <- simulation@type == "paired"
+  unit <- if (paired) design$donor else design$block
+  sd <- if (paired) simulation@effects$donor_sd else
+    simulation@effects$block_sd
+  unit_names <- unique(unit)
+  index <- match(unit, unit_names)
+  effect <- matrix(stats::rnorm(nrow(props) * length(unit_names), 0, sd),
+                   nrow = nrow(props), dimnames = list(NULL, unit_names))
+  shifted <- props * exp(effect[, index, drop = FALSE])
+  totals <- group_sums(shifted, code, max(code))
+  depth <- rep(1, length(unit))
+  if (!paired) {
+    factor <- exp(stats::rnorm(length(unit_names), 0,
+                               simulation@effects$depth_log_sd))
+    depth <- factor[index]
+  }
+  result <- list(props = shifted / pmax(totals[code, , drop = FALSE],
+                                        1e-300),
+                 effect = effect, depth = depth)
   return(result)
 }
 
 #' @describeIn SimIsoUsage Copy the reference and draw DTU, differential
 #'   expression, dispersions, library factors and heterogeneity.
 #' @param object `SimIsoUsage`.
-#' @param simulation `CountSimulation`. Two groups, A first.
+#' @param simulation `CountSimulation`. Any design; the groups,
+#'   conditions or time points are taken in order of appearance.
 #' @export
 setMethod("initializeData", "SimIsoUsage", function(object, simulation) {
   params <- object@params
   seed <- simulation@seed
-  n <- sum(simulation@design$group == simulation@design$group[1])
+  n_samples <- nrow(simulation@design)
   tx <- expand_reference(object@transcripts, params$replicas,
                          params$depth)
   tx <- with_stream(seed, STREAM_TRUTH, assign_dtu(tx, params))
@@ -316,10 +413,10 @@ setMethod("initializeData", "SimIsoUsage", function(object, simulation) {
   log_sd <- if (params$dispersion == "var") params$phi_log_sd else 0
   phi_gene <- with_stream(seed, STREAM_PHI,
                           rlnorm_mean(n_genes, params$phi_mean, log_sd))
-  lib_extra <- rep(1, 2 * n)
+  lib_extra <- rep(1, n_samples)
   if (!is.null(params$lib_range)) {
     lib_extra <- with_stream(seed, STREAM_LIB, exp(stats::runif(
-      2 * n, log(params$lib_range[1]), log(params$lib_range[2])
+      n_samples, log(params$lib_range[1]), log(params$lib_range[2])
     )))
   }
   flat_gene <- rep(params$overdispersion == "flat", n_genes)
@@ -327,18 +424,36 @@ setMethod("initializeData", "SimIsoUsage", function(object, simulation) {
     flat_gene <- with_stream(seed, STREAM_MIX,
                              stats::runif(n_genes) < params$mix_flat_share)
   }
-  props <- cbind(matrix(tx$prop, nrow = nrow(tx), ncol = n),
-                 matrix(tx$prop2, nrow = nrow(tx), ncol = n))
+  changed <- matrix(changed_weight(simulation) > 0, nrow = nrow(tx),
+                    ncol = n_samples, byrow = TRUE)
+  props <- ifelse(changed, tx$prop2, tx$prop)
+  if (simulation@type == "time_course") {
+    trend <- with_stream(seed, STREAM_DESIGN,
+                         time_course_props(tx, simulation))
+    tx <- trend$tx
+    props <- trend$props
+  }
   het_tx <- rep(FALSE, nrow(tx))
   if (!is.null(params$hetero)) {
     het <- with_stream(seed, STREAM_HET,
-                       assign_heterogeneity(tx, n, params))
+                       assign_heterogeneity(tx, props, params))
     props <- het$props
     het_tx <- het$affected
   }
+  effect <- NULL
+  depth <- rep(1, n_samples)
+  if (simulation@type %in% c("paired", "blocks")) {
+    effects <- with_stream(seed, STREAM_DESIGN, unit_effects(
+      props, match(tx$gene, unique(tx$gene)), simulation
+    ))
+    props <- effects$props
+    effect <- effects$effect
+    depth <- effects$depth
+    lib_extra <- lib_extra * depth
+  }
   object@truth <- list(tx = tx, phi_gene = phi_gene, lib_extra = lib_extra,
                        flat_gene = flat_gene, props = props,
-                       het_tx = het_tx)
+                       het_tx = het_tx, effect = effect, depth = depth)
   result <- object
   return(result)
 })
@@ -446,19 +561,28 @@ setMethod("simulateCounts", "SimIsoUsage", function(object, simulation) {
   params <- object@params
   truth <- object@truth
   tx <- truth$tx
-  n <- ncol(truth$props) / 2
+  groups <- simulation@design$group
+  # Expression fold changes are raised to the weight of the changed
+  # state: 0 or 1 in two groups, from 0 to 1 along a time course.
+  weight <- changed_weight(simulation)
   genes <- unique(tx$gene)
   n_genes <- length(genes)
   code <- match(tx$gene, genes)
   gene_mu <- group_sums(tx$mu, code, n_genes)[, 1]
-  lib <- exp(stats::rnorm(2 * n, 0, params$lib_log_sd)) * truth$lib_extra
+  lib <- exp(stats::rnorm(length(groups), 0, params$lib_log_sd)) *
+    truth$lib_extra
   gene_scale <- 1 + params$flat_phi_scale * truth$phi_gene * gene_mu *
     mean(lib)
-  blocks <- lapply(1:2, function(group) {
-    columns <- (group - 1) * n + seq_len(n)
+  # One block of columns per group, condition or time point, in order
+  # of appearance; the technical term uses the mean of the block.
+  columns_of <- lapply(unique(groups), function(group) {
+    which(groups == group)
+  })
+  blocks <- lapply(columns_of, function(columns) {
+    n <- length(columns)
     gscale <- matrix(exp(stats::rnorm(n_genes * n, 0, params$gene_log_sd)),
                      nrow = n_genes)
-    fold <- if (group == 2) tx$de_fold else 1
+    fold <- outer(tx$de_fold, weight[columns], "^")
     mean <- (gene_mu[code] * fold) * gscale[code, , drop = FALSE] *
       truth$props[, columns, drop = FALSE] *
       matrix(lib[columns], nrow = nrow(tx), ncol = n, byrow = TRUE)
@@ -476,7 +600,8 @@ setMethod("simulateCounts", "SimIsoUsage", function(object, simulation) {
                   nrow = nrow(tx))
     matrix(stats::rpois(length(lam), lam), nrow = nrow(tx))
   })
-  counts <- cbind(blocks[[1]], blocks[[2]])
+  counts <- do.call(cbind, blocks)[, order(unlist(columns_of)),
+                                   drop = FALSE]
   od <- rep(1, nrow(tx))
   if (isTRUE(params$ambiguity)) {
     amb <- add_ambiguity(counts, code, params, simulation@seed)
@@ -615,11 +740,19 @@ setMethod("postSimulation", "SimIsoUsage", function(object, simulation) {
                          od = kept$od, dtu_type = kept$dtu_type,
                          de_fold = kept$de_fold, het = kept$het,
                          row.names = kept$tx)
+  if (simulation@type == "time_course") {
+    row_data$slope <- kept$slope
+    row_data$curve <- kept$curve
+  }
+  metadata <- c(list(method = object@name, seed = simulation@seed,
+                     params = params, genes = genes), classes)
+  if (simulation@type != "two_group") {
+    metadata$design <- design_metadata(simulation, object@truth$effect,
+                                       keep, object@truth$depth, tx$tx)
+  }
   result <- build_dataset(
     assays = list(counts = counts[keep, , drop = FALSE]),
-    row_data = row_data, design = simulation@design,
-    metadata = c(list(method = object@name, seed = simulation@seed,
-                      params = params, genes = genes), classes)
+    row_data = row_data, design = simulation@design, metadata = metadata
   )
   return(result)
 })

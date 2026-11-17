@@ -4,22 +4,23 @@
 \alias{assign_heterogeneity}
 \title{Draw per-sample proportions with individual usage changes}
 \usage{
-assign_heterogeneity(tx, n, params)
+assign_heterogeneity(tx, base, params)
 }
 \arguments{
 \item{tx}{\code{data.frame}. From assign_dtu.}
 
-\item{n}{\code{numeric(1)}. Samples per group.}
+\item{base}{\code{matrix} (numeric). Proportions of every sample without
+heterogeneity, transcripts x samples.}
 
 \item{params}{\code{list}. Simulator parameters.}
 }
 \value{
-\code{list}. \code{props} (\code{matrix}, transcripts x 2n, group A first)
-and \code{affected} (\code{logical}, per transcript).
+\code{list}. \code{props} (\code{matrix}, transcripts x samples) and
+\code{affected} (\code{logical}, per transcript).
 }
 \description{
 A share \code{het_gene_share} of the null genes with an eligible isoform
 is affected; each sample carries the change of an affected gene with
-probability \code{hetero}, in both groups alike, so the genes stay null.
+probability \code{hetero}, in all groups alike, so the genes stay null.
 }
 \keyword{internal}
