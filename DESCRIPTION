@@ -20,12 +20,18 @@ Description: Simulates count matrices, not reads, for benchmarking
 License: GPL-3
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
 Depends:
     R (>= 4.2.0)
 Imports:
+    edgeR,
     methods,
-    stats
+    S4Vectors,
+    stats,
+    SummarizedExperiment,
+    utils
 Suggests:
+    Matrix,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
 URL: https://github.com/DonGazpachoWR/countsim
