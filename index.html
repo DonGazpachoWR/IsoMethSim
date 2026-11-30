@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IsoMethSim · count matrices with a known truth</title>
+  <meta name="description" content="IsoMethSim is an R package that simulates count matrices with their ground truth, for benchmarking differential isoform usage, 3' end usage, pseudobulk and read-level methylation analyses.">
+  <meta name="theme-color" content="#0b1f2a">
+  <meta property="og:title" content="IsoMethSim">
+  <meta property="og:description" content="Count-level simulation and semi-simulation of sequencing experiments, with the ground truth of every unit.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://dongazpachowr.github.io/IsoMethSim/">
+  <meta property="og:image" content="https://dongazpachowr.github.io/IsoMethSim/assets/img/social.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/site.css">
+  <script>
+    /* Apply the saved theme before the first paint. */
+    (function () {
+      try {
+        var saved = localStorage.getItem("ims-theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (error) { /* Storage may be blocked; follow the system. */ }
+    })();
+  </script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="dev-banner">
+  <strong>Development version <span data-version>0.99</span></strong> · the
+  interface may still change. Feedback is welcome on
+  <a href="https://github.com/DonGazpachoWR/IsoMethSim/issues" style="color:#99f6e4">GitHub issues</a>.
+</div>
+
+<header class="site-header" id="top">
+  <nav class="wrap nav" aria-label="Main">
+    <a class="brand" href="#top">
+      <img src="assets/img/logo.svg" alt="" width="30" height="35">
+      IsoMethSim
+      <span class="ver" data-version>0.99</span>
+    </a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="#model">Model</a></li>
+      <li><a href="#simulators">Simulators</a></li>
+      <li><a href="#designs">Designs</a></li>
+      <li><a href="#playground">Playground</a></li>
+      <li><a href="#validation">Validation</a></li>
+      <li><a href="#start">Get started</a></li>
+      <li><a href="manual/reference/index.html">Reference&nbsp;↗</a></li>
+    </ul>
+    <div class="nav-tools">
+      <a class="icon-btn" href="https://github.com/DonGazpachoWR/IsoMethSim" aria-label="IsoMethSim on GitHub">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+      <button class="icon-btn" id="theme-btn" type="button" aria-label="Toggle dark mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+      </button>
+      <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </nav>
+</header>
+
+<main id="main">
+
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow">R package · benchmarking</span>
+        <h1>Count matrices with a <span class="accent">known truth</span>.</h1>
+        <p class="lead">IsoMethSim simulates the counts of sequencing
+          experiments, not the reads. Use it to benchmark differential
+          isoform usage, 3′ end usage, pseudobulk and read-level
+          methylation methods against a ground truth you control, or to
+          add known signal to your own data.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="#playground">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            Try it in the browser
+          </a>
+          <a class="btn btn-ghost" href="manual/articles/IsoMethSim.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5z"/><path d="M4 19.5V21h16"/></svg>
+            Read the tutorial
+          </a>
+        </div>
+        <div class="install-line">
+          <code><span class="prompt">&gt;</span> remotes::install_github("DonGazpachoWR/IsoMethSim")</code>
+          <button class="copy-btn" type="button" data-copy='remotes::install_github("DonGazpachoWR/IsoMethSim")'>Copy</button>
+        </div>
+      </div>
+      <figure class="hero-visual" style="margin:0">
+        <canvas id="hero-canvas" width="520" height="380" role="img" aria-label="Animated count matrix: every cell is y methylated reads out of m, rows marked in red carry a true difference between groups A and B."></canvas>
+        <figcaption class="cap">
+          <span><span class="legend-dot" style="background:var(--teal)"></span>methylated reads y / coverage m, shaded by level</span>
+          <span><span class="legend-dot" style="background:var(--rose)"></span>true change, stored as truth</span>
+        </figcaption>
+      </figure>
+    </div>
+
+    <div class="stats" id="stats">
+      <div class="stat"><b>4</b><span>parametric simulators</span></div>
+      <div class="stat"><b>4</b><span>experimental designs</span></div>
+      <div class="stat"><b>3 + 1</b><span>semi-simulations and null splits</span></div>
+      <div class="stat"><b id="stat-pass">283/290</b><span>equivalence checks against the original generators</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= WHERE IT FITS ================= -->
+<section class="block alt" id="why">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="kicker">Why counts</span>
+      <h2>The level at which differential methods work</h2>
+      <p>Differential usage and methylation tests start from a count
+        matrix. Simulating at that level is fast, makes every source of
+        variation explicit, and gives each unit a truth label: which genes
+        switch isoforms, which CpGs change, by how much.</p>
+    </div>
+    <div class="ladder reveal">
+      <div class="card rung">
+        <span class="lvl">Reads</span>
+        <h3>SQANTI-SIM</h3>
+        <p>Simulates long reads to evaluate transcript discovery and
+          isoform identification.</p>
+      </div>
+      <div class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="card rung me">
+        <span class="lvl">Counts · this package</span>
+        <h3>IsoMethSim</h3>
+        <p>Simulates the counts of isoforms, 3′ ends, cells and CpGs, with
+          the truth of every unit, to benchmark differential analyses.</p>
+      </div>
+      <div class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="card rung">
+        <span class="lvl">Regulation</span>
+        <h3>MOSim</h3>
+        <p>Simulates multi-omic regulatory networks at the gene or region
+          level. IsoMethSim follows its simulator interface.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MODEL ================= -->
+<section class="block" id="model">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="kicker">One model</span>
+      <h2>Every data type is a set of binary units</h2>
+      <p>An isoform among the reads of its gene, a 3′ end among the ends
+        of a gene, a CpG among the reads that cover it: each is
+        <code>y</code> successes out of <code>m</code> trials per sample.
+        IsoMethSim builds them from four layers, and keeps what it drew
+        as the truth.</p>
+    </div>
+    <div class="model reveal">
+      <div class="model-steps" role="tablist" aria-label="Model layers">
+        <button class="model-step" role="tab" aria-selected="true" aria-controls="model-panel" data-step="0" id="ms-0">
+          <span class="num">1</span><span><strong>Depth</strong><small>how many trials m each unit gets</small></span>
+        </button>
+        <button class="model-step" role="tab" aria-selected="false" aria-controls="model-panel" data-step="1" id="ms-1">
+          <span class="num">2</span><span><strong>Biological variation</strong><small>how far each sample strays from its group</small></span>
+        </button>
+        <button class="model-step" role="tab" aria-selected="false" aria-controls="model-panel" data-step="2" id="ms-2">
+          <span class="num">3</span><span><strong>Design</strong><small>groups, donors, times and blocks</small></span>
+        </button>
+        <button class="model-step" role="tab" aria-selected="false" aria-controls="model-panel" data-step="3" id="ms-3">
+          <span class="num">4</span><span><strong>Signal and truth</strong><small>what changes, recorded per unit</small></span>
+        </button>
+      </div>
+      <div class="card model-panel" id="model-panel" role="tabpanel" aria-live="polite">
+        <!-- Filled by site.js -->
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SIMULATORS ================= -->
+<section class="block alt" id="simulators">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="kicker">Simulators</span>
+      <h2>Four data types, one interface</h2>
+      <p>Each simulator follows the MOSim steps:
+        <code>initializeData()</code> draws the truth,
+        <code>simulateCounts()</code> draws the counts and
+        <code>postSimulation()</code> filters and builds a
+        <code>SummarizedExperiment</code>. <code>run_simulation()</code>
+        calls the three in turn.</p>
+    </div>
+
+    <div class="reveal">
+      <div class="tabs card" role="tablist" aria-label="Simulators" style="border-bottom-left-radius:0;border-bottom-right-radius:0;padding:6px 10px 0;box-shadow:none">
+        <button class="tab" role="tab" aria-selected="true" aria-controls="sim-usage" id="tab-usage"><span class="swatch" style="background:var(--teal)"></span>Isoform usage</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="sim-ends" id="tab-ends"><span class="swatch" style="background:var(--sky)"></span>3′ end usage</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="sim-pb" id="tab-pb"><span class="swatch" style="background:var(--violet)"></span>Pseudobulk</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="sim-meth" id="tab-meth"><span class="swatch" style="background:var(--amber-2)"></span>Methylation</button>
+      </div>
+
+      <div class="card sim-panel" role="tabpanel" id="sim-usage" aria-labelledby="tab-usage">
+        <div>
+          <h3><span class="ic" style="background:var(--teal-soft);color:var(--teal)"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8h22"/><rect x="2" y="5" width="6" height="6" rx="1.5" fill="currentColor"/><rect x="11" y="5" width="5" height="6" rx="1.5" fill="currentColor"/><rect x="19" y="5" width="5" height="6" rx="1.5" fill="currentColor"/><path d="M8 19q5.5-5 11 0"/><rect x="2" y="16" width="6" height="6" rx="1.5" fill="currentColor"/><rect x="19" y="16" width="5" height="6" rx="1.5" fill="currentColor"/></svg></span><code style="font-size:.9em">sim_iso_usage()</code></h3>
+          <p>Isoforms and feature classes within genes, copied from the
+            genes of the tappAS tutorial or from your own transcript table.
+            15% of the genes get differential transcript usage, either by
+            swapping their two main isoforms or by shifting the odds of one
+            isoform, and counts are drawn as gamma-Poisson.</p>
+          <p>Options add unequal libraries, a usage variance that does not
+            grow with depth, individual usage changes in null genes and
+            quantification ambiguity. Functional features are grouped into
+            equivalence classes for feature-level tests.</p>
+          <div class="chips">
+            <span class="chip">dtu_fraction</span><span class="chip">de_fraction</span><span class="chip">dispersion</span><span class="chip">overdispersion = "bb" | "flat" | "mix"</span><span class="chip">hetero</span><span class="chip">ambiguity</span><span class="chip">lib_range</span>
+          </div>
+          <p class="origin">Port of the tappAS 2 WP08 generator; same FDP and
+            sensitivity of the usage tests over 20 seeds per scenario.</p>
+        </div>
+        <div class="code"><div class="code-head"><span>R</span><button class="copy-btn" type="button">Copy</button></div><pre><code class="lang-r">library(IsoMethSim)
+library(SummarizedExperiment)
+
+tx &lt;- read.delim(system.file("extdata", "tutorial_tx.tsv.gz",
+                             package = "IsoMethSim"))
+names(tx)[1] &lt;- "tx"
+tx &lt;- tx[tx$gene %in% unique(tx$gene)[1:300], ]
+
+usage &lt;- run_simulation(
+  sim_iso_usage(tx, replicas = 1, ambiguity = TRUE),
+  two_group_experiment(3, seed = 2)
+)
+genes &lt;- metadata(usage)$genes
+table(genes$dtu_type, genes$dtu)</code></pre></div>
+      </div>
+
+      <div class="card sim-panel" role="tabpanel" id="sim-ends" aria-labelledby="tab-ends" hidden>
+        <div>
+          <h3><span class="ic" style="background:color-mix(in srgb,var(--sky) 14%,transparent);color:var(--sky)"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 14h16"/><rect x="2" y="11" width="6" height="6" rx="1.5" fill="currentColor"/><path d="M14 14V5l5 2-5 2"/><path d="M20 14V7l5 2-5 2"/><path d="M18 14h6" stroke-dasharray="2 2"/></svg></span><code style="font-size:.9em">sim_end_usage()</code></h3>
+          <p>Adds polyadenylation site (PAS) clusters to the isoform usage
+            simulation. The isoforms of a gene are spread over up to four
+            clusters, and a gene has true alternative polyadenylation when
+            the summed usage of one of its clusters changes.</p>
+          <p>A share of the genes also gets an internal-priming artefact
+            upstream of the proximal cluster, at a rate that can double in
+            group B (<code>artefacts = "shifted"</code>), as when RNA
+            integrity differs between conditions. Every end carries the
+            filter metrics of a real SQANTI3 row.</p>
+          <div class="chips">
+            <span class="chip">pools = sqanti_end_pools()</span><span class="chip">artefacts = "balanced" | "shifted"</span><span class="chip">SimEndUsage ⊂ SimIsoUsage</span>
+          </div>
+          <p class="origin">Port of the tappAS 2 WP12 APA calibration; 80 of 80
+            statistics equivalent.</p>
+        </div>
+        <div class="code"><div class="code-head"><span>R</span><button class="copy-btn" type="button">Copy</button></div><pre><code class="lang-r">pools &lt;- sqanti_end_pools(system.file(
+  "extdata", "sqanti3_classification_sample.txt.gz",
+  package = "IsoMethSim"
+))
+ends &lt;- run_simulation(
+  sim_end_usage(tx, pools = pools, replicas = 1,
+                artefacts = "shifted"),
+  two_group_experiment(3, seed = 5)
+)
+table(apa = metadata(ends)$genes$apa,
+      dtu = metadata(ends)$genes$dtu)
+table(artefact = rowData(ends)$is_artefact,
+      a_rich = rowData(ends)$perc_a &gt;= 60)</code></pre></div>
+      </div>
+
+      <div class="card sim-panel" role="tabpanel" id="sim-pb" aria-labelledby="tab-pb" hidden>
+        <div>
+          <h3><span class="ic" style="background:color-mix(in srgb,var(--violet) 14%,transparent);color:var(--violet)"><svg viewBox="0 0 26 26" fill="currentColor"><circle cx="7" cy="8" r="3"/><circle cx="13" cy="6" r="2.4"/><circle cx="11" cy="12" r="2.6"/><circle cx="5" cy="14" r="2.2"/><circle cx="19" cy="15" r="3"/><circle cx="21" cy="21" r="2.2"/><circle cx="15" cy="20" r="2.4"/></svg></span><code style="font-size:.9em">sim_pseudobulk()</code></h3>
+          <p>Single cells nested in donors. Every donor gets its own isoform
+            proportions around those of its group, and every cell its own
+            proportions around those of its donor, so cells of one donor
+            are not independent replicates.</p>
+          <p><code>pseudobulk()</code> then sums the cells by donor, the
+            unit at which a test between conditions has the right number of
+            degrees of freedom.</p>
+          <div class="chips">
+            <span class="chip">mean_cells</span><span class="chip">min_cells</span><span class="chip">cell_depth</span><span class="chip">rho_median</span><span class="chip">cell_precision</span><span class="chip">donor_log_sd</span>
+          </div>
+          <p class="origin">Port of the tappAS 2 WP12 pseudobulk generator;
+            18 of 18 statistics equivalent. Two-group designs.</p>
+        </div>
+        <div class="code"><div class="code-head"><span>R</span><button class="copy-btn" type="button">Copy</button></div><pre><code class="lang-r">cells &lt;- run_simulation(
+  sim_pseudobulk(tx, mean_cells = 40),
+  two_group_experiment(3, seed = 3)
+)
+donors &lt;- pseudobulk(assay(cells), cells$donor,
+                     cell_data = data.frame(group = cells$group))
+colData(donors)</code></pre></div>
+      </div>
+
+      <div class="card sim-panel" role="tabpanel" id="sim-meth" aria-labelledby="tab-meth" hidden>
+        <div>
+          <h3><span class="ic" style="background:color-mix(in srgb,var(--amber-2) 16%,transparent);color:var(--amber)"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 22h22"/><path d="M6 22v-9M13 22v-12M20 22v-9"/><circle cx="6" cy="9" r="3" fill="currentColor"/><circle cx="13" cy="6" r="3"/><circle cx="20" cy="9" r="3" fill="currentColor"/></svg></span><code style="font-size:.9em">sim_methyl_counts()</code></h3>
+          <p>Methylated reads over coverage for every CpG. The variance
+            comes from one of four regimes: <code>bb</code> and
+            <code>bbconst</code> are beta-binomial, <code>flat</code> has
+            PCR duplicates without biological variation, and
+            <code>mix</code> combines both.</p>
+          <p>Coverage follows an RRBS-like, WGBS-like or long-read profile
+            (with a per-sample call error), and CpGs can follow spatial
+            layouts with clustered differentially methylated regions.</p>
+          <div class="chips">
+            <span class="chip">regime</span><span class="chip">profile = "rrbs" | "wgbs" | "lr" | "classes"</span><span class="chip">log_rho_mean</span><span class="chip">spatial</span><span class="chip">dmc_share</span><span class="chip">delta_range</span>
+          </div>
+          <p class="origin">Port of the tappAS 2 WP18p generator. The
+            <a href="#playground">playground</a> runs this model in your
+            browser.</p>
+        </div>
+        <div class="code"><div class="code-head"><span>R</span><button class="copy-btn" type="button">Copy</button></div><pre><code class="lang-r">methylation &lt;- run_simulation(
+  sim_methyl_counts(regime = "mix", profile = "lr",
+                    spatial = "region", n_units = 5000),
+  two_group_experiment(4, seed = 4)
+)
+c(cpgs = nrow(methylation),
+  dmc = sum(rowData(methylation)$dmc))
+
+# Fit the simulator to a real dataset and simulate one like it
+fit &lt;- fit_methyl_reference(assay(methylation, "methylated"),
+                            assay(methylation, "coverage"))
+like_it &lt;- do.call(sim_methyl_counts,
+                   c(fit, list(n_units = 2000)))</code></pre></div>
+      </div>
+    </div>
+
+    <h3 class="reveal" style="margin:56px 0 8px;font-size:1.5rem">Semi-simulation: signal on real data</h3>
+    <p class="reveal" style="max-width:760px;color:var(--ink-2)">When the
+      question is how a method behaves on <em>your</em> data, start from a
+      real count matrix and add known signal to it, or split a homogeneous
+      population to get a null.</p>
+    <div class="grid-4 reveal" style="margin-top:22px">
+      <div class="card semi-card">
+        <svg viewBox="0 0 220 100" role="img" aria-label="Transcript swapping: the counts of two transcripts are exchanged in group B">
+          <text x="38" y="14" class="svg-text" text-anchor="middle">group A</text>
+          <text x="160" y="14" class="svg-text" text-anchor="middle">group B</text>
+          <rect x="14" y="24" width="48" height="16" rx="4" class="s-teal"/>
+          <rect x="14" y="46" width="22" height="16" rx="4" class="s-rose"/>
+          <rect x="14" y="68" width="10" height="16" rx="4" class="s-amber"/>
+          <rect x="136" y="24" width="22" height="16" rx="4" class="s-rose"/>
+          <rect x="136" y="46" width="48" height="16" rx="4" class="s-teal"/>
+          <rect x="136" y="68" width="10" height="16" rx="4" class="s-amber"/>
+          <path d="M80 40 C100 30 110 30 126 34 M80 52 C100 60 110 60 126 54" fill="none" class="st-muted" stroke-width="1.5" marker-end="url(#arr)"/>
+          <defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" class="s-muted"/></marker></defs>
+        </svg>
+        <h3><code>semisim_swap()</code></h3>
+        <p>Permutes transcript counts within 15% of the genes in group B,
+          as satuRn does. Gene totals stay real. Same seed, same dataset as
+          satuRn.</p>
+      </div>
+      <div class="card semi-card">
+        <svg viewBox="0 0 220 100" role="img" aria-label="Methylation shift: methylated reads increase while coverage stays the same">
+          <g>
+            <rect x="30" y="20" width="26" height="70" rx="4" class="s-surface2"/>
+            <rect x="30" y="62" width="26" height="28" rx="4" class="s-amber"/>
+            <rect x="150" y="20" width="26" height="70" rx="4" class="s-surface2"/>
+            <rect x="150" y="38" width="26" height="52" rx="4" class="s-amber"/>
+            <path d="M72 55h60" class="st-muted" stroke-width="1.5" marker-end="url(#arr)"/>
+            <text x="102" y="48" class="svg-text" text-anchor="middle">+Δ</text>
+            <text x="43" y="14" class="svg-text" text-anchor="middle">m = 40</text>
+            <text x="163" y="14" class="svg-text" text-anchor="middle">m = 40</text>
+          </g>
+        </svg>
+        <h3><code>semisim_shift()</code></h3>
+        <p>Converts reads between methylated and unmethylated to shift the
+          level of chosen units, so coverage does not change.</p>
+      </div>
+      <div class="card semi-card">
+        <svg viewBox="0 0 220 100" role="img" aria-label="Binomial thinning: some counts are removed at random from group B">
+          <g class="s-teal">
+            <circle cx="24" cy="30" r="5"/><circle cx="40" cy="30" r="5"/><circle cx="56" cy="30" r="5"/><circle cx="72" cy="30" r="5"/>
+            <circle cx="24" cy="48" r="5"/><circle cx="40" cy="48" r="5"/><circle cx="56" cy="48" r="5"/><circle cx="72" cy="48" r="5"/>
+            <circle cx="24" cy="66" r="5"/><circle cx="40" cy="66" r="5"/><circle cx="56" cy="66" r="5"/><circle cx="72" cy="66" r="5"/>
+            <circle cx="140" cy="30" r="5"/><circle cx="172" cy="30" r="5"/><circle cx="188" cy="30" r="5"/>
+            <circle cx="156" cy="48" r="5"/><circle cx="188" cy="48" r="5"/>
+            <circle cx="140" cy="66" r="5"/><circle cx="172" cy="66" r="5"/>
+          </g>
+          <g fill="none" class="st-muted" stroke-dasharray="2 2"><circle cx="156" cy="30" r="5"/><circle cx="140" cy="48" r="5"/><circle cx="172" cy="48" r="5"/><circle cx="156" cy="66" r="5"/><circle cx="188" cy="66" r="5"/></g>
+          <path d="M90 48h34" class="st-muted" stroke-width="1.5" marker-end="url(#arr)"/>
+          <text x="107" y="40" class="svg-text" text-anchor="middle">p</text>
+        </svg>
+        <h3><code>semisim_thin()</code></h3>
+        <p>Thins counts binomially to create differential expression with a
+          known log fold change, keeping the real noise structure.</p>
+      </div>
+      <div class="card semi-card">
+        <svg viewBox="0 0 220 100" role="img" aria-label="Null split: samples of one population are split at random into two groups">
+          <g class="s-muted" opacity="0.8">
+            <circle cx="30" cy="34" r="6"/><circle cx="48" cy="26" r="6"/><circle cx="62" cy="42" r="6"/><circle cx="36" cy="56" r="6"/><circle cx="56" cy="64" r="6"/><circle cx="24" cy="76" r="6"/><circle cx="44" cy="80" r="6"/><circle cx="70" cy="74" r="6"/>
+          </g>
+          <path d="M88 52h30" class="st-muted" stroke-width="1.5" marker-end="url(#arr)"/>
+          <g class="s-teal"><circle cx="140" cy="30" r="6"/><circle cx="158" cy="30" r="6"/><circle cx="176" cy="30" r="6"/><circle cx="194" cy="30" r="6"/></g>
+          <g class="s-rose"><circle cx="140" cy="72" r="6"/><circle cx="158" cy="72" r="6"/><circle cx="176" cy="72" r="6"/><circle cx="194" cy="72" r="6"/></g>
+          <text x="167" y="54" class="svg-text" text-anchor="middle">no true change</text>
+        </svg>
+        <h3>Null splits</h3>
+        <p>Random splits of a homogeneous population give datasets where
+          every call is a false positive: the empirical null of a method.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DESIGNS ================= -->
+<section class="block" id="designs">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="kicker">Experimental designs</span>
+      <h2>Beyond two groups</h2>
+      <p>The isoform usage and methylation simulators take four designs.
+        Design effects act on the logit of every unit (for isoforms, on the
+        log proportions, renormalised within the gene), and with the same
+        seed the two-group design gives the same data as before the other
+        designs existed.</p>
+    </div>
+    <div class="grid-4 reveal">
+      <article class="card design-card">
+        <svg viewBox="0 0 220 120" role="img" aria-label="Two groups of four samples">
+          <text x="60" y="22" class="svg-text-b" text-anchor="middle">A</text>
+          <text x="160" y="22" class="svg-text-b" text-anchor="middle">B</text>
+          <g class="s-teal"><circle cx="40" cy="50" r="9"/><circle cx="80" cy="50" r="9"/><circle cx="40" cy="86" r="9"/><circle cx="80" cy="86" r="9"/></g>
+          <g class="s-rose"><circle cx="140" cy="50" r="9"/><circle cx="180" cy="50" r="9"/><circle cx="140" cy="86" r="9"/><circle cx="180" cy="86" r="9"/></g>
+          <path d="M110 34v74" class="st-muted" stroke-dasharray="3 3"/>
+        </svg>
+        <h3>Two groups</h3>
+        <p>Independent samples in two conditions. All simulators.</p>
+        <code>two_group_experiment(n_per_group, seed)</code>
+      </article>
+      <article class="card design-card">
+        <svg viewBox="0 0 220 120" role="img" aria-label="Paired design: four donors measured in conditions A and B">
+          <text x="100" y="20" class="svg-text-b" text-anchor="middle">A</text>
+          <text x="180" y="20" class="svg-text-b" text-anchor="middle">B</text>
+          <g stroke-width="2" class="st-muted"><path d="M100 36H180"/><path d="M100 58H180"/><path d="M100 80H180"/><path d="M100 102H180"/></g>
+          <g class="s-teal"><circle cx="100" cy="36" r="8"/><circle cx="100" cy="58" r="8"/><circle cx="100" cy="80" r="8"/><circle cx="100" cy="102" r="8"/></g>
+          <g class="s-rose"><circle cx="180" cy="36" r="8"/><circle cx="180" cy="58" r="8"/><circle cx="180" cy="80" r="8"/><circle cx="180" cy="102" r="8"/></g>
+          <g class="svg-text"><text x="16" y="40">donor 1</text><text x="16" y="62">donor 2</text><text x="16" y="84">donor 3</text><text x="16" y="106">donor 4</text></g>
+        </svg>
+        <h3>Paired</h3>
+        <p>Every donor in T ≥ 2 conditions, with a normal donor effect on the
+          logit shared by its conditions.</p>
+        <code>paired_experiment(n_donors, seed, donor_sd = 0.5)</code>
+      </article>
+      <article class="card design-card">
+        <svg viewBox="0 0 220 120" role="img" aria-label="Time course: logit level follows a linear and quadratic trend over four times">
+          <path d="M24 104H206M24 104V16" class="st-muted" stroke-width="1.2"/>
+          <path d="M30 92 C 80 80, 120 40, 200 28" fill="none" class="st-teal" stroke-width="2.5"/>
+          <g class="s-teal"><circle cx="40" cy="94" r="4"/><circle cx="46" cy="86" r="4"/><circle cx="36" cy="88" r="4"/>
+          <circle cx="86" cy="76" r="4"/><circle cx="92" cy="70" r="4"/><circle cx="80" cy="82" r="4"/>
+          <circle cx="136" cy="44" r="4"/><circle cx="130" cy="52" r="4"/><circle cx="142" cy="48" r="4"/>
+          <circle cx="192" cy="30" r="4"/><circle cx="186" cy="24" r="4"/><circle cx="198" cy="36" r="4"/></g>
+          <text x="206" y="116" class="svg-text" text-anchor="end">time</text>
+          <text x="28" y="14" class="svg-text">logit</text>
+        </svg>
+        <h3>Time course</h3>
+        <p>Times scaled to −1…1; changing units follow a linear and
+          quadratic trend whose coefficients are stored as truth.</p>
+        <code>time_course_experiment(times, n_per_time, seed)</code>
+      </article>
+      <article class="card design-card">
+        <svg viewBox="0 0 220 120" role="img" aria-label="Block design: two blocks, each with samples from groups A and B">
+          <rect x="12" y="12" width="94" height="98" rx="8" class="s-surface2"/>
+          <rect x="114" y="12" width="94" height="98" rx="8" class="s-surface2" opacity="0.55"/>
+          <text x="59" y="28" class="svg-text" text-anchor="middle">block 1</text>
+          <text x="161" y="28" class="svg-text" text-anchor="middle">block 2</text>
+          <g class="s-teal"><circle cx="40" cy="54" r="8"/><circle cx="40" cy="84" r="8"/><circle cx="142" cy="54" r="8"/><circle cx="142" cy="84" r="8"/></g>
+          <g class="s-rose"><circle cx="78" cy="54" r="8"/><circle cx="78" cy="84" r="8"/><circle cx="180" cy="54" r="8"/><circle cx="180" cy="84" r="8"/></g>
+        </svg>
+        <h3>Blocks</h3>
+        <p>Two groups crossed with blocks: a normal block effect and an
+          optional log-normal depth factor per block (batch).</p>
+        <code>block_experiment(n_per_group, n_blocks, seed)</code>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PLAYGROUND ================= -->
+<section class="block alt" id="playground">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="kicker">Playground</span>
+      <h2>Benchmark three tests, live</h2>
+      <p>This is the read-level methylation model of
+        <code>sim_methyl_counts()</code> running in your browser. Simulate a
+        two-group experiment, test every CpG three ways and see which tests
+        keep their false discovery rate when biological variation grows.</p>
+    </div>
+
+    <div class="card pg reveal">
+      <form class="pg-controls" id="pg-form" onsubmit="return false">
+        <h3>Simulation</h3>
+        <div class="ctrl">
+          <label for="pg-n">Replicates per group <output id="pg-n-out">6</output></label>
+          <input type="range" id="pg-n" min="2" max="12" step="1" value="6">
+        </div>
+        <div class="ctrl">
+          <span class="lab">Variance regime</span>
+          <div class="seg" role="group" aria-label="Variance regime" data-name="regime">
+            <button type="button" data-value="bb" aria-pressed="true">bb</button>
+            <button type="button" data-value="bbconst" aria-pressed="false">bbconst</button>
+            <button type="button" data-value="flat" aria-pressed="false">flat</button>
+            <button type="button" data-value="mix" aria-pressed="false">mix</button>
+          </div>
+          <div class="hint" id="pg-regime-hint">Beta-binomial: every CpG has its own ρ, log-normal across CpGs.</div>
+        </div>
+        <div class="ctrl">
+          <span class="lab">Coverage profile</span>
+          <div class="seg" role="group" aria-label="Coverage profile" data-name="profile">
+            <button type="button" data-value="rrbs" aria-pressed="false">RRBS</button>
+            <button type="button" data-value="wgbs" aria-pressed="false">WGBS</button>
+            <button type="button" data-value="lr" aria-pressed="true">long reads</button>
+          </div>
+        </div>
+        <div class="ctrl">
+          <label for="pg-rho">log ρ mean <output id="pg-rho-out">−3.39</output></label>
+          <input type="range" id="pg-rho" min="-6" max="-1" step="0.01" value="-3.39">
+          <div class="hint">Intra-class correlation of the reads of a CpG within a sample. −3.39 is the DSS prior (median ρ ≈ 0.034).</div>
+        </div>
+        <div class="ctrl">
+          <label for="pg-dmc">Differential CpGs <output id="pg-dmc-out">10%</output></label>
+          <input type="range" id="pg-dmc" min="0" max="0.3" step="0.01" value="0.1">
+        </div>
+        <div class="ctrl">
+          <label for="pg-delta">Largest shift Δ <output id="pg-delta-out">0.30</output></label>
+          <input type="range" id="pg-delta" min="0.12" max="0.5" step="0.01" value="0.3">
+          <div class="hint">Shifts are uniform between 0.10 and this value, towards the centre.</div>
+        </div>
+        <div class="ctrl">
+          <label for="pg-units">CpGs before the filter <output id="pg-units-out">5000</output></label>
+          <input type="range" id="pg-units" min="1000" max="20000" step="1000" value="5000">
+        </div>
+        <div class="pg-actions">
+          <button type="button" class="btn btn-primary" id="pg-run">New seed</button>
+          <button type="button" class="btn btn-ghost" id="pg-reset">Reset</button>
+        </div>
+        <p class="pg-note" style="margin-top:12px">Seed <code id="pg-seed">1</code></p>
+      </form>
+
+      <div class="pg-main">
+        <div class="pg-plots">
+          <div class="plot">
+            <h4>Mean level, A vs B <span id="pg-kept">–</span></h4>
+            <canvas id="pg-scatter" width="460" height="340" role="img" aria-label="Scatter plot of the mean methylation level of every CpG in group A against group B; true differential CpGs in red."></canvas>
+          </div>
+          <div class="plot">
+            <h4>P values of the null CpGs <span>should be flat</span></h4>
+            <canvas id="pg-hist" width="460" height="340" role="img" aria-label="Histograms of the p values of the null CpGs for the three tests."></canvas>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="metrics" id="pg-table">
+            <thead>
+              <tr><th scope="col">Test</th><th scope="col">Type I at 5%</th><th scope="col">Calls (BH 5%)</th><th scope="col">FDP</th><th scope="col">TPR</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="pg-summary" id="pg-summary" aria-live="polite"></div>
+        <div class="code" style="margin-top:16px">
+          <div class="code-head"><span>The same simulation in R</span><button class="copy-btn" type="button">Copy</button></div>
+          <pre><code class="lang-r" id="pg-code"></code></pre>
+        </div>
+        <p class="pg-note">The browser port follows the equations of
+          <code>sim_methyl_counts()</code> for independent CpGs (bimodal
+          levels, coverage profile, beta-binomial or PCR-duplicate noise,
+          filter at coverage 5 in every sample). It does not reproduce the
+          random streams of R: use the package for real benchmarks.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= VALIDATION ================= -->
+<section class="block" id="validation">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="kicker">Validation</span>
+      <h2>Checked against the generators it replaces</h2>
+      <p>Each simulator was ported from a Python generator of the tappAS 2
+        benchmark and compared with it over 20 seeds per scenario (60 for
+        the paired design): dataset statistics, and the FDP and sensitivity
+        of the tests run on them.</p>
+    </div>
+    <div class="val-tiles reveal">
+      <div class="card val-tile">
+        <b id="val-total">283/290</b>
+        <p>statistics whose 95% interval of the R − Python difference
+          contains 0. With 290 intervals, about 14 misses are expected by
+          chance alone.</p>
+      </div>
+      <div class="card val-tile">
+        <b>bit for bit</b>
+        <p><code>semisim_swap()</code> rebuilds the satuRn GTEx dataset and
+          the tappAS 2 Nagura and TEMRA semi-simulations identically, file
+          by file.</p>
+      </div>
+      <div class="card val-tile">
+        <b>≈ 1.00</b>
+        <p>slope of the regression of fitted on true coefficients in the
+          time-course and block designs, for both usage and methylation.</p>
+      </div>
+    </div>
+
+    <div class="card forest reveal">
+      <div class="tabs" role="tablist" aria-label="Validation tables" id="forest-tabs"></div>
+      <div class="forest-body">
+        <div class="forest-legend">
+          <span><span class="legend-dot" style="background:var(--teal)"></span>interval contains 0</span>
+          <span><span class="legend-dot" style="background:var(--rose)"></span>interval misses 0</span>
+          <span>x axis: (R − Python) / Python, with 95% interval; hover a row for the means</span>
+        </div>
+        <div id="forest-plot"></div>
+      </div>
+    </div>
+
+    <div class="grid-2 reveal" style="margin-top:22px;align-items:start">
+      <div class="card" style="padding:20px">
+        <h3>Coefficient recovery in the new designs</h3>
+        <p style="font-size:.9rem;color:var(--ink-2)">A binomial GLM fitted to
+          each simulated unit recovers the coefficients that were drawn.
+          Means over 10 datasets.</p>
+        <div class="table-scroll"><table class="recovery" id="recovery"></table></div>
+      </div>
+      <div class="card" style="padding:20px">
+        <h3>Reproducible by construction</h3>
+        <p style="font-size:.93rem;color:var(--ink-2)">Seeded functions
+          restore the random stream of the session on exit, the seed and the
+          parameters travel in <code>metadata()</code>, and with the same seed
+          the two-group design gives the same datasets as version 0.99.0
+          (<code>tests/testthat/test-design-invariant.R</code>).</p>
+        <p style="font-size:.93rem;color:var(--ink-2)">The comparison scripts
+          and tables live in <a href="https://github.com/DonGazpachoWR/IsoMethSim/tree/main/dev">dev/</a>
+          of the repository.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= GET STARTED ================= -->
+<section class="block alt" id="start">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="kicker">Get started</span>
+      <h2>Three lines to a benchmark dataset</h2>
+    </div>
+    <div class="grid-2" style="align-items:start">
+      <div class="steps reveal">
+        <div class="step">
+          <div>
+            <h3>Install</h3>
+            <div class="code"><div class="code-head"><span>R</span><button class="copy-btn" type="button">Copy</button></div><pre><code class="lang-r">install.packages(c("remotes", "BiocManager"))
+BiocManager::install(c("edgeR", "S4Vectors",
+                       "SummarizedExperiment"))
+remotes::install_github("DonGazpachoWR/IsoMethSim")</code></pre></div>
+          </div>
+        </div>
+        <div class="step">
+          <div>
+            <h3>Simulate</h3>
+            <div class="code"><div class="code-head"><span>R</span><button class="copy-btn" type="button">Copy</button></div><pre><code class="lang-r">library(IsoMethSim)
+dataset &lt;- run_simulation(
+  sim_methyl_counts(regime = "bb", profile = "lr"),
+  two_group_experiment(6, seed = 1)
+)</code></pre></div>
+          </div>
+        </div>
+        <div class="step">
+          <div>
+            <h3>Export</h3>
+            <p style="font-size:.93rem;color:var(--ink-2);margin-bottom:10px">Write the plain tables read by the tappAS 2
+              benchmark scripts, or work with the
+              <code>SummarizedExperiment</code> directly.</p>
+            <div class="code"><div class="code-head"><span>R</span><button class="copy-btn" type="button">Copy</button></div><pre><code class="lang-r">write_methylation_dataset(dataset, "bench/methyl_bb_lr")
+# write_usage_dataset() for usage simulations,
+# write_benchmark() for semisim_swap() datasets</code></pre></div>
+          </div>
+        </div>
+      </div>
+      <div class="card se-diagram reveal">
+        <h3 style="margin-bottom:4px">What you get back</h3>
+        <p style="font-size:.9rem;color:var(--ink-2)">Every function returns a
+          <code>SummarizedExperiment</code> that carries its own truth.</p>
+        <svg viewBox="0 0 460 330" role="img" aria-label="Diagram of the returned SummarizedExperiment: assays hold the counts, rowData the truth, colData the design and metadata the seed and parameters.">
+          <!-- colData -->
+          <rect x="150" y="14" width="290" height="62" rx="10" class="s-surface2"/>
+          <text x="162" y="34" class="svg-text-b">colData · design</text>
+          <text x="162" y="54" class="svg-text">group · donor · time · block</text>
+          <g class="s-rose"><rect x="162" y="61" width="26" height="8" rx="2"/><rect x="194" y="61" width="26" height="8" rx="2"/><rect x="226" y="61" width="26" height="8" rx="2"/></g>
+          <g class="s-teal"><rect x="258" y="61" width="26" height="8" rx="2"/><rect x="290" y="61" width="26" height="8" rx="2"/><rect x="322" y="61" width="26" height="8" rx="2"/></g>
+          <!-- rowData -->
+          <rect x="14" y="88" width="126" height="190" rx="10" class="s-surface2"/>
+          <text x="26" y="110" class="svg-text-b">rowData · truth</text>
+          <g class="svg-text"><text x="26" y="132">dtu / dmc / apa</text><text x="26" y="152">mu_a · mu_b</text><text x="26" y="172">rho · gene_modified</text><text x="26" y="192">slope · curve</text><text x="26" y="212">is_artefact</text></g>
+          <g><rect x="26" y="226" width="102" height="8" rx="2" class="s-muted" opacity="0.4"/><rect x="26" y="240" width="102" height="8" rx="2" class="s-rose"/><rect x="26" y="254" width="102" height="8" rx="2" class="s-muted" opacity="0.4"/></g>
+          <!-- assays -->
+          <rect x="150" y="88" width="290" height="190" rx="10" class="s-surface" stroke-width="1.5" style="stroke:var(--teal)"/>
+          <text x="162" y="110" class="svg-text-b">assays · counts</text>
+          <text x="162" y="128" class="svg-text">counts, or methylated + coverage</text>
+          <g id="se-cells"></g>
+          <!-- metadata -->
+          <rect x="14" y="290" width="426" height="30" rx="10" class="s-surface2"/>
+          <text x="26" y="310" class="svg-text-b">metadata</text>
+          <text x="96" y="310" class="svg-text">seed · parameters · gene table · design effects</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= NEWS ================= -->
+<section class="block" id="news">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="kicker">Release notes</span>
+      <h2>What changed</h2>
+      <p>From the <a href="manual/news/index.html">NEWS</a> of the
+        package.</p>
+    </div>
+    <div class="timeline reveal" id="timeline"></div>
+  </div>
+</section>
+
+<!-- ================= CITE / MOSIM ================= -->
+<section class="block alt" id="cite">
+  <div class="wrap">
+    <div class="cite-grid">
+      <div class="card mosim-card reveal">
+        <span class="kicker" style="font-family:var(--font-mono);font-size:.8rem;color:var(--teal);text-transform:uppercase;letter-spacing:.06em">Relation to MOSim</span>
+        <h2 style="font-size:1.7rem;margin-top:10px">Built to join a larger simulator</h2>
+        <p style="color:var(--ink-2)">The simulator classes extend the
+          <code>MOSimulator</code> interface of
+          <a href="https://github.com/ConesaLab/MOSim">MOSim</a>
+          (<code>CountSimulator</code> → <code>SimIsoUsage</code>,
+          <code>SimEndUsage</code>, <code>SimPseudobulk</code>,
+          <code>SimMethylCounts</code>), so that they can later be proposed to
+          it as new omic types.</p>
+        <p style="color:var(--ink-2);margin:0">IsoMethSim was written for the
+          benchmarks of tappAS 2 at the Genomics of Gene Expression Lab
+          (I2SysBio-CSIC).</p>
+      </div>
+      <div class="reveal">
+        <h2 style="font-size:1.7rem">Cite</h2>
+        <p style="color:var(--ink-2)">Until there is a paper, please cite the
+          software and the version you used.</p>
+        <div class="code"><div class="code-head"><span>BibTeX</span><button class="copy-btn" type="button">Copy</button></div><pre><code id="bibtex">@software{isomethsim,
+  author  = {Berenguer-Agustí, Adrian},
+  title   = {{IsoMethSim}: count-level simulation and
+             semi-simulation of sequencing experiments},
+  year    = {2026},
+  version = {0.99},
+  url     = {https://github.com/DonGazpachoWR/IsoMethSim},
+  license = {GPL-3.0}
+}</code></pre></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <a class="brand" href="#top"><img src="assets/img/logo.svg" alt="" width="26" height="30">IsoMethSim</a>
+    <div class="footer-links">
+      <a href="manual/reference/index.html">Reference</a>
+      <a href="manual/articles/IsoMethSim.html">Tutorial</a>
+      <a href="manual/news/index.html">News</a>
+      <a href="https://github.com/DonGazpachoWR/IsoMethSim">GitHub</a>
+      <a href="https://github.com/DonGazpachoWR/IsoMethSim/issues">Issues</a>
+    </div>
+    <div>© 2026 Adrian Berenguer-Agustí · I2SysBio-CSIC · GPL-3 · <span id="built"></span></div>
+  </div>
+</footer>
+
+<div class="tooltip" id="tooltip" role="status"></div>
+
+<script src="assets/data/site-data.js"></script>
+<script src="assets/js/stats.js"></script>
+<script src="assets/js/playground.js"></script>
+<script src="assets/js/site.js"></script>
+<script src="assets/js/hero.js"></script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+url: https://dongazpachowr.github.io/IsoMethSim/manual/
+
+template:
+  bootstrap: 5
+  bslib:
+    primary: "#0f766e"
+    link-color: "#0f766e"
+    navbar-bg: "#0b1f2a"
+    base_font: {google: "Inter"}
+    heading_font: {google: "Space Grotesk"}
+    code_font: {google: "JetBrains Mono"}
+  light-switch: true
+
+home:
+  title: "IsoMethSim manual"
+  description: >
+    Reference manual of IsoMethSim, an R package that simulates count
+    matrices with a known truth for benchmarking differential isoform
+    usage, 3' end usage, pseudobulk and read-level methylation analyses.
+
+navbar:
+  structure:
+    left: [website, intro, reference, news]
+    right: [search, github, lightswitch]
+  components:
+    website:
+      text: "Website"
+      icon: fa-house
+      href: ../index.html
+      aria-label: Back to the IsoMethSim website
+    github:
+      icon: fa-github
+      href: https://github.com/DonGazpachoWR/IsoMethSim
+      aria-label: GitHub
+
+reference:
+  - title: Run a simulation
+    desc: >
+      A `CountSimulation` holds the design and the seed;
+      `run_simulation()` calls the three simulator steps in turn.
+    contents:
+      - run_simulation
+      - CountSimulation-class
+      - CountSimulator-class
+      - initializeData
+      - simulateCounts
+      - postSimulation
+  - title: Experimental designs
+    contents:
+      - two_group_experiment
+      - paired_experiment
+      - time_course_experiment
+      - block_experiment
+  - title: Parametric simulators
+    contents:
+      - sim_iso_usage
+      - iso_usage_defaults
+      - SimIsoUsage-class
+      - sim_end_usage
+      - end_usage_defaults
+      - SimEndUsage-class
+      - sqanti_end_pools
+      - sim_pseudobulk
+      - pseudobulk_defaults
+      - SimPseudobulk-class
+      - sim_methyl_counts
+      - methyl_defaults
+      - SimMethylCounts-class
+  - title: Semi-simulation of real data
+    contents:
+      - semisim_swap
+      - semisim_shift
+      - semisim_thin
+      - pseudobulk
+  - title: Fitting to a real dataset
+    contents:
+      - fit_usage_reference
+      - fit_methyl_reference
+  - title: Export to benchmark formats
+    contents:
+      - write_benchmark
+      - write_usage_dataset
+      - write_methylation_dataset
+
+articles:
+  - title: Tutorial
+    navbar: ~
+    contents:
+      - IsoMethSim
+
+footer:
+  structure:
+    left: developed_by
+    right: built_with

@@ -1,0 +1,191 @@
+# IsoMethSim
+
+Count-level simulation and semi-simulation of sequencing experiments for
+benchmarking differential analyses. **Work in progress, not usable
+yet.**
+
+## Scope
+
+IsoMethSim generates count matrices and their ground truth, not reads.
+It complements read simulators such as SQANTI-SIM, which target
+transcript discovery, and regulatory-network simulators such as MOSim,
+which work at the gene or region level.
+
+All data types share one model: a set of binary units, `y` successes out
+of `m` per sample, built from
+
+- a **depth model** (unit level, library factor, local noise, PCR
+  duplicates),
+- a **biological variation model** (beta or Dirichlet with an
+  intra-class correlation that is constant, log-normal or fitted to real
+  data),
+- an **experimental design** (two groups, time course, paired or
+  blocked, cells nested in donors),
+- a **signal** (isoform swaps, proportion shifts, individual-level
+  heterogeneity) recorded as truth.
+
+Simulators:
+
+| Simulator | Units | Origin |
+|----|----|----|
+| Isoform usage (bulk) | isoform and feature classes within genes | tappAS 2 WP08 |
+| 3’ end usage (APA) | PAS clusters, with internal-priming artefacts | tappAS 2 WP12 |
+| Pseudobulk | cells nested in donors, summed per donor | tappAS 2 WP12 |
+| Read-level methylation | CpGs, methylated reads over coverage | tappAS 2 WP18p |
+
+The isoform usage and methylation simulators take four designs: two
+groups
+([`two_group_experiment()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/two_group_experiment.md)),
+paired conditions with a donor effect on the logit
+([`paired_experiment()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/paired_experiment.md)),
+time courses with linear and quadratic logit trends
+([`time_course_experiment()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/time_course_experiment.md))
+and two groups in blocks with block effects and depth factors
+([`block_experiment()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/block_experiment.md)).
+
+The semi-simulation module adds known signal to a real count matrix
+(transcript swapping as in satuRn, proportion shifts, binomial thinning)
+or builds null datasets by random splits of a homogeneous population.
+[`fit_usage_reference()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/fit_usage_reference.md)
+and
+[`fit_methyl_reference()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/fit_methyl_reference.md)
+estimate the simulator parameters from a real dataset.
+
+## Quick start
+
+``` r
+library(IsoMethSim)
+dataset <- run_simulation(sim_methyl_counts(regime = "bb", profile = "lr"),
+                          two_group_experiment(6, seed = 1))
+```
+
+See the vignette for the other simulators, semi-simulation and fitting.
+
+## Validation
+
+- [`semisim_swap()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/semisim_swap.md)
+  rebuilds the satuRn GTEx dataset and the tappAS 2 Nagura and TEMRA
+  semi-simulations identically, file by file.
+- Each simulator was compared with the Python generator it was ported
+  from, over 20 seeds per scenario: dataset statistics, and FDP and
+  sensitivity of the tappAS 2 usage tests (and of the APA analysis for
+  the 3’ end simulator). The paired design was compared with the
+  generator of the tappAS 2 paired benchmark (wp18pp). The time-course
+  and block designs were checked by recovering their logit coefficients
+  with a binomial GLM and by the null rejection rate of the
+  quasi-binomial F test. The tables are in `dev/results/`.
+- With the same seed, the two-group design gives the same datasets as
+  version 0.99.0 (`tests/testthat/test-design-invariant.R`).
+
+## Relation to MOSim
+
+The simulator classes follow the `MOSimulator` interface of
+[MOSim](https://github.com/ConesaLab/MOSim) so that they can later be
+proposed to it as new omic types.
+
+## License
+
+GPL-3.
+
+# Package index
+
+## Run a simulation
+
+A `CountSimulation` holds the design and the seed;
+[`run_simulation()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/run_simulation.md)
+calls the three simulator steps in turn.
+
+- [`run_simulation()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/run_simulation.md)
+  : Run a simulator from truth to dataset
+- [`CountSimulation-class`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/CountSimulation-class.md)
+  : Settings of one simulated experiment
+- [`CountSimulator-class`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/CountSimulator-class.md)
+  : Virtual parent of the count simulators
+- [`initializeData()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/initializeData.md)
+  : Draw the ground truth of a simulator
+- [`simulateCounts()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/simulateCounts.md)
+  : Draw the counts of a simulator
+- [`postSimulation()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/postSimulation.md)
+  : Filter the simulated units and build the dataset
+
+## Experimental designs
+
+- [`two_group_experiment()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/two_group_experiment.md)
+  : Define a two-group experiment
+- [`paired_experiment()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/paired_experiment.md)
+  : Define a paired experiment
+- [`time_course_experiment()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/time_course_experiment.md)
+  : Define a time course
+- [`block_experiment()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/block_experiment.md)
+  : Define a two-group experiment in blocks
+
+## Parametric simulators
+
+- [`sim_iso_usage()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/sim_iso_usage.md)
+  : Create an isoform usage simulator
+- [`iso_usage_defaults()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/iso_usage_defaults.md)
+  : Default parameters of SimIsoUsage
+- [`initializeData(`*`<SimIsoUsage>`*`)`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/SimIsoUsage-class.md)
+  [`simulateCounts(`*`<SimIsoUsage>`*`)`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/SimIsoUsage-class.md)
+  [`postSimulation(`*`<SimIsoUsage>`*`)`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/SimIsoUsage-class.md)
+  : Simulator of isoform and feature usage
+- [`sim_end_usage()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/sim_end_usage.md)
+  : Create a 3' end usage simulator
+- [`end_usage_defaults()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/end_usage_defaults.md)
+  : Default parameters of SimEndUsage
+- [`initializeData(`*`<SimEndUsage>`*`)`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/SimEndUsage-class.md)
+  [`simulateCounts(`*`<SimEndUsage>`*`)`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/SimEndUsage-class.md)
+  [`postSimulation(`*`<SimEndUsage>`*`)`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/SimEndUsage-class.md)
+  : Simulator of 3' end usage
+- [`sqanti_end_pools()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/sqanti_end_pools.md)
+  : Pools of real 3' end metrics from a SQANTI3 classification
+- [`sim_pseudobulk()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/sim_pseudobulk.md)
+  : Create a single-cell simulator with donors
+- [`pseudobulk_defaults()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/pseudobulk_defaults.md)
+  : Default parameters of SimPseudobulk
+- [`initializeData(`*`<SimPseudobulk>`*`)`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/SimPseudobulk-class.md)
+  [`simulateCounts(`*`<SimPseudobulk>`*`)`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/SimPseudobulk-class.md)
+  [`postSimulation(`*`<SimPseudobulk>`*`)`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/SimPseudobulk-class.md)
+  : Simulator of single cells nested in donors
+- [`sim_methyl_counts()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/sim_methyl_counts.md)
+  : Create a methylation simulator
+- [`methyl_defaults()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/methyl_defaults.md)
+  : Default parameters of SimMethylCounts
+- [`initializeData(`*`<SimMethylCounts>`*`)`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/SimMethylCounts-class.md)
+  [`simulateCounts(`*`<SimMethylCounts>`*`)`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/SimMethylCounts-class.md)
+  [`postSimulation(`*`<SimMethylCounts>`*`)`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/SimMethylCounts-class.md)
+  : Simulator of read-level methylation counts
+
+## Semi-simulation of real data
+
+- [`semisim_swap()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/semisim_swap.md)
+  : Semi-simulate differential transcript usage by swapping transcripts.
+- [`semisim_shift()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/semisim_shift.md)
+  : Semi-simulate differential methylation by shifting binary units.
+- [`semisim_thin()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/semisim_thin.md)
+  : Semi-simulate differential expression by binomial thinning.
+- [`pseudobulk()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/pseudobulk.md)
+  : Sum single-cell counts by donor.
+
+## Fitting to a real dataset
+
+- [`fit_usage_reference()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/fit_usage_reference.md)
+  : Fit the isoform usage simulator to real transcript counts
+- [`fit_methyl_reference()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/fit_methyl_reference.md)
+  : Fit the methylation simulator to real read-level counts
+
+## Export to benchmark formats
+
+- [`write_benchmark()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/write_benchmark.md)
+  : Write a transcript dataset in the tappAS 2 benchmark format.
+- [`write_usage_dataset()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/write_usage_dataset.md)
+  : Write an isoform usage dataset in the WP08 format of tappAS 2
+- [`write_methylation_dataset()`](https://dongazpachowr.github.io/IsoMethSim/manual/reference/write_methylation_dataset.md)
+  : Write a methylation dataset in the WP18p format of tappAS 2
+
+# Articles
+
+### Tutorial
+
+- [Simulating count data with
+  IsoMethSim](https://dongazpachowr.github.io/IsoMethSim/manual/articles/IsoMethSim.md):
