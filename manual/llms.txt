@@ -1,5 +1,12 @@
 # IsoMethSim
 
+[![Website](https://img.shields.io/badge/website-IsoMethSim-0a7f6f)](https://dongazpachowr.github.io/IsoMethSim/)
+[![Version](https://img.shields.io/github/r-package/v/DonGazpachoWR/IsoMethSim)](https://github.com/DonGazpachoWR/IsoMethSim/blob/main/DESCRIPTION)
+[![Manual](https://img.shields.io/badge/docs-manual-blue)](https://dongazpachowr.github.io/IsoMethSim/manual/)
+
+Website, browser playground and reference manual:
+<https://dongazpachowr.github.io/IsoMethSim/>
+
 Count-level simulation and semi-simulation of sequencing experiments for
 benchmarking differential analyses. **Work in progress, not usable
 yet.**
