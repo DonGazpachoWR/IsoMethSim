@@ -9,7 +9,7 @@ set -euo pipefail
 #   package_repo  Local clone of IsoMethSim (default: ../IsoMethSim).
 #   commit        Commit to document (default: HEAD). Uncommitted
 #                 changes are never used, so the site matches GitHub.
-# Version: 1.0
+# Version: 1.1
 # Author: Adrian Berenguer-Agustí (I2SysBio-CSIC)
 # Date: 2026-11-30
 
@@ -55,6 +55,16 @@ build_manual() {
   Rscript -e "pkgdown::build_site('${pkg_dir}', preview = FALSE,
     install = TRUE, new_process = FALSE,
     override = list(destination = '${SITE_DIR}/manual'))"
+  # pkgdown follows the system colour scheme when the reader has not
+  # chosen one; the site opens in light mode instead.
+  local switch_js="${SITE_DIR}/manual/lightswitch.js"
+  local system_default="return window.matchMedia('(prefers-color-scheme: \
+dark)').matches ? 'dark' : 'light'"
+  if ! grep -qF "${system_default}" "${switch_js}"; then
+    echo "Default theme not found in ${switch_js}" >&2
+    exit 1
+  fi
+  sed -i "s|${system_default}|return 'light'|" "${switch_js}"
 }
 
 main() {

@@ -69,15 +69,13 @@
   /* Theme, header and navigation                                        */
   /* ------------------------------------------------------------------ */
 
-  /** Toggle between light and dark and remember the choice. */
+  /** Toggle between light (default) and dark; remember it. */
   function setupTheme() {
     var button = document.getElementById("theme-btn");
     if (!button) return;
     button.addEventListener("click", function () {
       var root = document.documentElement;
-      var current = root.getAttribute("data-theme") ||
-        (global.matchMedia("(prefers-color-scheme: dark)").matches ?
-          "dark" : "light");
+      var current = root.getAttribute("data-theme") || "light";
       var next = current === "dark" ? "light" : "dark";
       root.setAttribute("data-theme", next);
       try {
@@ -85,10 +83,6 @@
       } catch (error) { /* Storage may be blocked. */ }
       global.dispatchEvent(new Event("themechange"));
     });
-    global.matchMedia("(prefers-color-scheme: dark)")
-      .addEventListener("change", function () {
-        global.dispatchEvent(new Event("themechange"));
-      });
   }
 
   /** Sticky header border, mobile menu and active section link. */

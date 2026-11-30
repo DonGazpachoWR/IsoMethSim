@@ -32,34 +32,6 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #061217;
-    --surface: #0b1c23;
-    --surface-2: #0f252e;
-    --surface-3: #143039;
-    --ink: #e4f3f0;
-    --ink-2: #c3dcd7;
-    --muted: #8fa9ae;
-    --line: #1c3a43;
-    --teal: #2dd4bf;
-    --teal-2: #14b8a6;
-    --teal-soft: rgba(45, 212, 191, 0.12);
-    --amber: #fbbf24;
-    --amber-2: #f59e0b;
-    --rose: #fb7185;
-    --rose-soft: rgba(251, 113, 133, 0.14);
-    --violet: #a78bfa;
-    --sky: #38bdf8;
-    --null-dot: rgba(45, 212, 191, 0.32);
-    --code-bg: #040d11;
-    --code-ink: #d7f0ec;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
-    --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.45);
-    color-scheme: dark;
-  }
-}
-
 :root[data-theme="dark"] {
   --bg: #061217;
   --surface: #0b1c23;
@@ -374,12 +346,6 @@ p {
 
 :root[data-theme="dark"] .btn-primary {
   color: #04211d;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .btn-primary {
-    color: #04211d;
-  }
 }
 
 .btn-ghost {
